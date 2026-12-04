@@ -150,26 +150,31 @@ function Results({ v, at, detailed, stale }: { v: CompareModel; at: string; deta
         </div>
       </section>
 
+      {/* Planner value first; the API's difference to the baseline beside it ("+1 vs baseline", "same"). */}
       <div className="grid gap-3 sm:grid-cols-3">
         <Delta
           label="Urgent sites"
-          value={ug}
-          unit={Math.abs(ug) === 1 ? "site" : "sites"}
+          value={plan.urgent_count}
+          unit="urgent"
+          diff={ug}
+          baseline={`${baseline.urgent_count} urgent`}
           good={ug > 0}
-          foot={`planner ${plan.urgent_count}, baseline ${baseline.urgent_count}`}
         />
         <Delta
           label="Weight collected"
-          value={wg}
+          value={Number(plan.total_weight)}
           unit="kg"
+          diff={wg}
+          baseline={`${fmt(baseline.total_weight)} kg`}
           good={ug === 0 && wg > 0}
-          foot={`planner ${fmt(plan.total_weight)} kg, baseline ${fmt(baseline.total_weight)} kg`}
         />
         <Delta
           label="Trip time"
-          value={td}
+          value={Number(plan.total_time)}
           unit="min"
-          foot={`planner ${fmt(plan.total_time)} min, baseline ${fmt(baseline.total_time)} min, limit ${fmt(v.limits.min)}`}
+          diff={td}
+          baseline={`${fmt(baseline.total_time)} min, limit ${fmt(v.limits.min)} min`}
+          good={ug === 0 && wg === 0 && td < 0}
         />
       </div>
 
@@ -205,25 +210,34 @@ function Results({ v, at, detailed, stale }: { v: CompareModel; at: string; deta
   );
 }
 
-function Delta({ label, value, unit, foot, good = false }: {
+function Delta({ label, value, unit, diff, baseline, good = false }: {
   label: string;
-  value: number;
+  value: number; // the planner's value
   unit: string;
-  foot: string;
+  diff: number; // planner − baseline, as the API computed it
+  baseline: string;
   good?: boolean;
 }) {
+  const d = Number(diff) || 0;
   return (
     <div className="rounded-lg border bg-card px-4 py-3">
-      <div className="text-xs text-muted-foreground">{label}</div>
-      <div className="mt-0.5 flex items-baseline gap-1.5">
-        <NumberFlow
-          value={value || 0}
-          format={{ signDisplay: "exceptZero", maximumFractionDigits: 2 }}
-          className={cn("text-2xl font-semibold tabular-nums tracking-[-0.01em]", good && "text-run-strong")}
-        />
-        <span className="text-xs text-muted-foreground">{unit}</span>
+      <div className="flex items-baseline justify-between gap-2">
+        <span className="text-xs text-muted-foreground">{label}</span>
+        <span
+          className={cn(
+            "rounded-full px-2 py-px text-xs font-medium whitespace-nowrap tabular-nums",
+            d === 0 ? "bg-secondary text-muted-foreground" : good ? "bg-run-soft text-run-strong" : "bg-secondary text-foreground",
+          )}
+          title="Planner − baseline"
+        >
+          {d === 0 ? "same as baseline" : `${d > 0 ? "+" : "−"}${fmt(Math.abs(d))} ${unit} vs baseline`}
+        </span>
       </div>
-      <div className="mt-0.5 text-xs text-muted-foreground tabular-nums">{foot}</div>
+      <div className="mt-0.5 flex items-baseline gap-1.5">
+        <NumberFlow value={value || 0} format={{ maximumFractionDigits: 2 }} className="text-2xl font-semibold tabular-nums tracking-[-0.01em]" />
+        <span className="text-xs text-muted-foreground">{unit} with the planner</span>
+      </div>
+      <div className="mt-0.5 text-xs text-muted-foreground tabular-nums">Baseline: {baseline}</div>
     </div>
   );
 }
