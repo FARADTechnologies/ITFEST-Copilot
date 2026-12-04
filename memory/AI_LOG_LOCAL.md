@@ -30,3 +30,9 @@ Format per entry: # · time (Astana) · Challenge · Contributor · AI tool · P
 - AI output: Added .gitattributes (`* text=auto`, `*.sh text eol=lf`) and renormalized the index.
 - Team decision: Accepted.
 - Verification: `git ls-files --eol` shows the hook as i/lf w/lf with attr eol=lf. Also noticed the hook prints UTC instead of Astana time (Git Bash on Windows has no tz database for TZ=Asia/Almaty) — not yet fixed.
+
+## 6 · Dec 4 ~14:31 · GreenTech — Recycling Collection Planner · Captain · Claude Code
+- Prompt: "evet düzelt" — fix the hook printing UTC instead of Astana time.
+- AI output: Changed the hook's date call from TZ=Asia/Almaty to the fixed POSIX offset TZ=UTC-5 (= UTC+5, Astana), which needs no tz database.
+- Team decision: Accepted.
+- Verification: Before: hook printed 09:06 while the clock showed 14:30 (+0500). After: running the hook prints 14:31, matching the system clock; script still LF and mode 100755.

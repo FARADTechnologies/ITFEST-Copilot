@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Re-injects team state on startup / resume / clear / compact so nothing is lost after auto-compaction.
 DIR="${CLAUDE_PROJECT_DIR:-.}"
-echo "=== FARAD CONTEXT RESTORE ($(TZ=Asia/Almaty date '+%Y-%m-%d %H:%M') Astana) ==="
+echo "=== FARAD CONTEXT RESTORE ($(TZ=UTC-5 date '+%Y-%m-%d %H:%M') Astana) ==="
 echo "INSTRUCTION: Before answering, re-read CLAUDE.md sections 2, 3 and 5, then continue from 'Next steps' below. Keep logging every prompt to the AI log."
 echo
 if [ -f "$DIR/memory/STATE.md" ]; then cat "$DIR/memory/STATE.md"; else echo "(memory/STATE.md missing — create it)"; fi
