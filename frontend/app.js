@@ -6,6 +6,8 @@
 'use strict';
 
 const URGENT_PCT = 85;
+const STORE_KEY = 'farad.collection-planner.v1';
+const LOG_LIMIT = 400;
 
 /* ---------------------------------------------------------------- icons -- */
 
@@ -28,6 +30,8 @@ const ICONS = {
   undo: '<path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5a5.5 5.5 0 0 1-5.5 5.5H11"/>',
   ban: '<circle cx="12" cy="12" r="10"/><path d="m4.9 4.9 14.2 14.2"/>',
   circleCheckFill: '<circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/>',
+  rotate: '<path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/>',
+  history: '<path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l4 2"/>',
   sparkle: '<path d="M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z"/>',
 };
 
@@ -270,13 +274,176 @@ function scenarioOptions(list, selected) {
 const S = {
   tab: 'single',
   defaults: null,
-  single: { scenario: 'start', sites: [], limits: { capacity_kg: '50', time_limit_min: '35' }, completed: [] },
+  // snap/summary: inputs and result of the last valid calculation, for before -> after in the log.
+  single: { scenario: 'start', sites: [], limits: { capacity_kg: '50', time_limit_min: '35' }, completed: [], snap: null, summary: null },
+  log: [],
 };
 
 // Runtime only: last valid result, current errors, pending timers.
 const R = {
-  single: { last: null, errors: [], token: 0, timer: null, ghost: null },
+  single: { last: null, errors: [], token: 0, timer: null, ghost: null, errSig: '' },
 };
+
+/* ---------------------------------------------------------- persistence -- */
+
+let saveTimer = null;
+
+function save() {
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(() => {
+    const keep = { v: 1, tab: S.tab, log: S.log.slice(0, LOG_LIMIT) };
+    for (const t of Object.keys(TABS)) keep[t] = S[t];
+    try { localStorage.setItem(STORE_KEY, JSON.stringify(keep)); } catch (err) { /* storage full or disabled */ }
+  }, 200);
+}
+
+function restore() {
+  let saved = null;
+  try { saved = JSON.parse(localStorage.getItem(STORE_KEY) || 'null'); } catch (err) { saved = null; }
+  if (!saved || saved.v !== 1) return false;
+  for (const t of Object.keys(TABS)) {
+    if (saved[t] && Array.isArray(saved[t].sites)) S[t] = { ...S[t], ...saved[t] };
+  }
+  S.log = Array.isArray(saved.log) ? saved.log : [];
+  S.tab = saved.tab && TABS[saved.tab] ? saved.tab : 'single';
+  return true;
+}
+
+/* ------------------------------------------------------------------ log -- */
+
+const SITE_FIELDS = {
+  id: ['ID', ''], name: ['name', ''], material: ['material', ''],
+  fill_pct: ['fill', ' %'], load_kg: ['load', ' kg'], round_trip_min: ['round trip', ' min'],
+};
+const TAB_NAMES = { single: 'One vehicle', fleet: 'Two vehicles', compare: 'Compare' };
+
+function rowsSnapshot(rows) {
+  return rows.map((r) => ({
+    k: r.k, id: r.id.trim(), name: r.name.trim(), material: r.material.trim(),
+    fill_pct: r.fill_pct.trim(), load_kg: r.load_kg.trim(), round_trip_min: r.round_trip_min.trim(),
+  }));
+}
+
+function showVal(v, unit) {
+  return v === '' ? '(empty)' : `${v}${unit}`;
+}
+
+/** Human-readable differences between two input snapshots. */
+function diffSites(before, after, movedKeys) {
+  const out = [];
+  const old = new Map(before.map((r) => [r.k, r]));
+  const now = new Map(after.map((r) => [r.k, r]));
+  for (const r of after) {
+    const o = old.get(r.k);
+    if (!o) { if (!movedKeys.has(r.k)) out.push(`Added site ${r.id || '(no ID)'}`); continue; }
+    for (const [f, [label, unit]] of Object.entries(SITE_FIELDS)) {
+      if (o[f] === r[f]) continue;
+      if (f === 'id') out.push(`Site ID ${showVal(o.id, '')} \u2192 ${showVal(r.id, '')}`);
+      else if (f === 'name' || f === 'material') out.push(`Site ${r.id} ${label} \u201c${o[f]}\u201d \u2192 \u201c${r[f]}\u201d`);
+      else out.push(`Site ${r.id} ${label} ${showVal(o[f], unit)} \u2192 ${showVal(r[f], unit)}`);
+    }
+  }
+  for (const o of before) {
+    if (!now.has(o.k) && !movedKeys.has(o.k)) out.push(`Removed site ${o.id || '(no ID)'}`);
+  }
+  return out;
+}
+
+function diffFields(before, after, labels) {
+  const out = [];
+  for (const [f, [label, unit]] of Object.entries(labels)) {
+    if (before[f] !== after[f]) out.push(`${label} ${showVal(before[f], unit)} \u2192 ${showVal(after[f], unit)}`);
+  }
+  return out;
+}
+
+function addLog(entry) {
+  S.log.unshift({ at: new Date().toISOString(), ...entry });
+  if (S.log.length > LOG_LIMIT) S.log.length = LOG_LIMIT;
+  renderLog();
+  save();
+}
+
+/** Log a valid calculation: what changed in the inputs and the result before -> after. */
+function logValid(tab, cause, view) {
+  const T = TABS[tab];
+  const st = S[tab];
+  const snap = T.snapshot(st);
+  const after = T.summary(view);
+  const before = st.summary;
+  const changes = st.snap ? T.diff(st.snap, snap) : [];
+  st.snap = snap;
+  st.summary = after;
+  R[tab].errSig = '';
+  if (!cause && !changes.length) { save(); return; }
+  let title;
+  let details = changes;
+  if (cause && cause.title) { title = cause.title; details = cause.kind === 'calc' ? changes : []; }
+  else if (cause && cause.kind === 'calc') { title = changes.length ? 'Recalculated after input changes' : 'Recalculated (no input change)'; }
+  else if (changes.length === 1) { title = changes[0]; details = []; }
+  else { title = `${changes.length} input changes`; }
+  addLog({ tab, kind: cause ? cause.kind : 'input', title, details, before, after });
+}
+
+/** Log a rejected input once per distinct set of errors; the last valid result stays. */
+function logInvalid(tab, cause, errors) {
+  const sig = errors.map((e) => `${e.field}|${e.message}`).join(';');
+  if (sig === R[tab].errSig && !cause) return;
+  R[tab].errSig = sig;
+  const T = TABS[tab];
+  const st = S[tab];
+  const changes = st.snap ? T.diff(st.snap, T.snapshot(st)) : [];
+  const title = cause && cause.title ? cause.title : (changes.length === 1 ? changes[0] : `${changes.length || 'Input'} input change${changes.length === 1 ? '' : 's'}`);
+  addLog({
+    tab, kind: 'invalid', title,
+    details: changes.length > 1 ? changes : [],
+    note: `Not valid: ${errors[0].message}${errors.length > 1 ? ` (and ${errors.length - 1} more)` : ''} Kept the last valid result.`,
+    before: st.summary, after: null,
+  });
+}
+
+function deltaCell(before, after, key, unit = '') {
+  const a = after ? after[key] : null;
+  const b = before ? before[key] : null;
+  if (after === null) return b === null || b === undefined ? '<span class="muted">—</span>' : `<span class="muted">kept ${esc(b)}${unit}</span>`;
+  if (b === null || b === undefined || String(b) === String(a)) return `${esc(a)}${unit}`;
+  return `<span class="was">${esc(b)}${unit}</span><span class="arrow">\u2192</span><b>${esc(a)}${unit}</b>`;
+}
+
+const KIND_LABELS = {
+  input: ['Input', ''], calc: ['Recalculated', ''], serviced: ['Serviced', 'badge-ok'], scenario: ['Scenario', ''],
+  invalid: ['Invalid', 'badge-warn'], reset: ['Reset', ''],
+};
+
+function renderLog() {
+  const el = $('#log');
+  if (!el) return;
+  const rows = S.log.map((e) => {
+    const [kind, cls] = KIND_LABELS[e.kind] || [e.kind, ''];
+    const details = (e.details || []).length ? `<ul class="log-details">${e.details.map((d) => `<li>${esc(d)}</li>`).join('')}</ul>` : '';
+    const note = e.note ? `<div class="log-note">${esc(e.note)}</div>` : '';
+    return `<tr>
+      <td class="log-time">${clock(e.at)}</td>
+      <td class="log-view">${esc(TAB_NAMES[e.tab] || e.tab)}</td>
+      <td><span class="badge ${cls || 'badge-done'}">${esc(kind)}</span></td>
+      <td class="log-event">${esc(e.title)}${details}${note}</td>
+      <td class="log-plan">${deltaCell(e.before, e.after, 'plan')}</td>
+      <td class="num">${deltaCell(e.before, e.after, 'urgent')}</td>
+      <td class="num">${deltaCell(e.before, e.after, 'weight', ' kg')}</td>
+      <td class="num">${deltaCell(e.before, e.after, 'time', ' min')}</td>
+    </tr>`;
+  }).join('');
+  el.innerHTML = `
+    <div class="panel-head">
+      <h2>${icon('history', 'i-sm')}Operation log<span class="count">${S.log.length}</span></h2>
+      <span class="head-meta">Every input change, serviced mark and recalculation, newest first. Kept in this browser.</span>
+      <div class="head-actions">${S.log.length ? `<button class="btn btn-ghost btn-sm" data-action="clear-log">Clear log</button>` : ''}</div>
+    </div>
+    ${S.log.length ? `<div class="log-scroll"><table class="table log-table">
+      <thead><tr><th>Time</th><th>View</th><th>Type</th><th>Change</th><th>Plan</th><th class="num">Urgent</th><th class="num">Weight</th><th class="num">Time</th></tr></thead>
+      <tbody>${rows}</tbody></table></div>`
+    : `<div class="log-empty">Nothing yet. Change a limit or a site and the change appears here with the result before and after.</div>`}`;
+}
 
 /* ------------------------------------------------------- input handling -- */
 
@@ -315,6 +482,7 @@ async function recalc(tab, cause = null) {
   if (res.offline) { T.renderResults(); return; }
   if (res.status === 422 && res.data && Array.isArray(res.data.errors)) {
     R[tab].errors = res.data.errors;
+    logInvalid(tab, cause, res.data.errors);
     T.renderResults();
     return;
   }
@@ -325,6 +493,7 @@ async function recalc(tab, cause = null) {
   }
   R[tab].errors = [];
   R[tab].last = { at: new Date().toISOString(), data: res.data, view: T.view(res.data) };
+  logValid(tab, cause, R[tab].last.view);
   T.renderResults();
 }
 
@@ -842,11 +1011,23 @@ function renderSingleResults() {
   renderExpect('single');
 }
 
+const LIMIT_FIELDS = { capacity_kg: ['Weight limit', ' kg'], time_limit_min: ['Time limit', ' min'] };
+
 TABS.single = {
   request: singleRequest,
   view: singleView,
   renderInputs: renderSingleInputs,
   renderResults: renderSingleResults,
+  snapshot: (st) => ({
+    limits: { capacity_kg: String(st.limits.capacity_kg).trim(), time_limit_min: String(st.limits.time_limit_min).trim() },
+    sites: rowsSnapshot(st.sites),
+    completed: rowsSnapshot(st.completed),
+  }),
+  diff: (a, b) => {
+    const moved = new Set([...a.completed, ...b.completed].map((r) => r.k));
+    return [...diffFields(a.limits, b.limits, LIMIT_FIELDS), ...diffSites(a.sites, b.sites, moved)];
+  },
+  summary: (v) => ({ plan: joinIds(v.runIds), urgent: v.urgent, weight: v.weight, time: v.time }),
 };
 
 /* ------------------------------------------------------- hover linking -- */
@@ -926,6 +1107,7 @@ document.addEventListener('input', (e) => {
   if (tr && /\.id$/.test(path)) tr.dataset.rowSite = el.value.trim().toUpperCase();
   renderExpect(tab);
   scheduleRecalc(tab);
+  save();
 });
 
 document.addEventListener('keydown', (e) => {
@@ -945,6 +1127,8 @@ document.addEventListener('click', (e) => {
   if (tabBtn) { showTab(tabBtn.dataset.tab); return; }
   const btn = e.target.closest('[data-action]');
   if (!btn) return;
+  if (btn.dataset.action === 'reset') { resetAll(); return; }
+  if (btn.dataset.action === 'clear-log') { S.log = []; renderLog(); save(); return; }
   const tab = btn.dataset.tab;
   const action = btn.dataset.action;
   if (action === 'calc') recalc(tab, { kind: 'calc' });
@@ -1024,7 +1208,7 @@ function runStep(tab, index) {
   if (sc.steps && sc.steps[index]) sc.steps[index].run(tab);
 }
 
-function loadScenario(tab, id) {
+function loadScenario(tab, id, cause = null) {
   const st = S[tab];
   const sc = scenarioById(SINGLE_SCENARIOS, id);
   st.scenario = sc.id;
@@ -1033,11 +1217,22 @@ function loadScenario(tab, id) {
   st.limits = { capacity_kg: String(lim[0]), time_limit_min: String(lim[1]) };
   st.completed = [];
   TABS[tab].renderInputs();
-  recalc(tab, { kind: 'scenario', title: `Loaded scenario ${sc.label}` });
+  recalc(tab, cause || { kind: 'scenario', title: `Loaded scenario ${sc.label}` });
+}
+
+TABS.single.loadDefault = (tab, cause) => loadScenario(tab, 'start', cause);
+
+async function resetAll() {
+  const res = await api('/api/defaults');
+  if (res.ok) S.defaults = res.data;
+  for (const t of Object.keys(TABS)) {
+    TABS[t].loadDefault(t, { kind: 'reset', title: 'Reset to starting data' });
+  }
 }
 
 function showTab(tab) {
   S.tab = tab;
+  save();
   $$('.tab[data-tab]').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.tab === tab)));
   $$('.view').forEach((v) => { v.hidden = v.dataset.tabroot !== tab; });
 }
@@ -1046,10 +1241,20 @@ function showTab(tab) {
 
 async function boot() {
   $('#brand-mark').innerHTML = icon('recycle');
+  $('#reset-btn').insertAdjacentHTML('afterbegin', icon('rotate', 'i-sm'));
   const res = await api('/api/defaults');
   if (res.ok) S.defaults = res.data;
-  loadScenario('single', 'start');
-  showTab('single');
+  const restored = restore();
+  renderLog();
+  for (const t of Object.keys(TABS)) {
+    if (restored && S[t].sites) {
+      TABS[t].renderInputs();
+      recalc(t);
+    } else {
+      TABS[t].loadDefault(t, null);
+    }
+  }
+  showTab(S.tab);
 }
 
 boot();
