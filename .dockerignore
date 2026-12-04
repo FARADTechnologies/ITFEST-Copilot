@@ -1,0 +1,11 @@
+.git
+.venv
+.env
+**/__pycache__
+**/node_modules
+frontend-react
+memory
+docs
+experiment
+tests
+.claude
