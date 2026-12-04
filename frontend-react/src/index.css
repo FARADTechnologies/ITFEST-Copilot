@@ -1,0 +1,129 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "@fontsource-variable/inter";
+
+/*
+  Theme: neutral greys, one emerald accent, red only for urgent sites and errors,
+  amber for warnings, blue only for vehicle 2. 8px radius, no gradients, no shadows
+  beyond a hairline. Numbers are tabular everywhere so columns of kg/min line up.
+*/
+:root {
+  --radius: 8px;
+
+  --background: #f4f5f4;
+  --foreground: #161817;
+  --card: #ffffff;
+  --card-foreground: #161817;
+  --popover: #ffffff;
+  --popover-foreground: #161817;
+  --primary: #047857;
+  --primary-foreground: #ffffff;
+  --secondary: #eef0ef;
+  --secondary-foreground: #161817;
+  --muted: #eef0ef;
+  --muted-foreground: #5f6461;
+  --accent: #eef0ef;
+  --accent-foreground: #161817;
+  --destructive: #dc2626;
+  --border: #e2e4e3;
+  --input: #d6d9d7;
+  --ring: #059669;
+
+  /* domain colours */
+  --run: #059669; /* in this run (vehicle 1 on the fleet map) */
+  --run-strong: #047857;
+  --run-soft: #e7f6ef;
+  --v2: #2563eb; /* vehicle 2 */
+  --v2-soft: #e8effd;
+  --urgent: #dc2626;
+  --urgent-soft: #fdeeee;
+  --warn: #b45309;
+  --warn-soft: #fdf5e6;
+  --waiting: #a3a8a5;
+  --done: #161817; /* collected: ink */
+}
+
+@theme inline {
+  --font-sans: "Inter Variable", ui-sans-serif, system-ui, sans-serif;
+  --radius-sm: 6px;
+  --radius-md: var(--radius);
+  --radius-lg: var(--radius);
+  --radius-xl: 12px;
+
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+
+  --color-run: var(--run);
+  --color-run-strong: var(--run-strong);
+  --color-run-soft: var(--run-soft);
+  --color-v2: var(--v2);
+  --color-v2-soft: var(--v2-soft);
+  --color-urgent: var(--urgent);
+  --color-urgent-soft: var(--urgent-soft);
+  --color-warn: var(--warn);
+  --color-warn-soft: var(--warn-soft);
+  --color-waiting: var(--waiting);
+  --color-done: var(--done);
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  html {
+    -webkit-text-size-adjust: 100%;
+  }
+  body {
+    @apply bg-background text-foreground antialiased;
+    font-family: var(--font-sans);
+    font-feature-settings: "cv05", "cv08", "tnum";
+    font-variant-numeric: tabular-nums;
+    font-size: 14px;
+    line-height: 1.45;
+  }
+  button:not(:disabled),
+  [role="button"]:not(:disabled) {
+    cursor: pointer;
+  }
+  input::-webkit-outer-spin-button,
+  input::-webkit-inner-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
+  }
+}
+
+/* Map motion: nodes glide to their new place after a recalculation. */
+.map-node,
+.map-spoke {
+  transition:
+    opacity 300ms ease,
+    stroke 300ms ease,
+    fill 300ms ease;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
