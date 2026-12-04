@@ -23,10 +23,50 @@ no database, no paid service, no internet connection at run time.
 
 | What | Command |
 |---|---|
+| **Dashboard** (starts the server and opens the browser) | `python run.py` |
 | All tests (judges' control runs and more) | `python -m pytest` |
 | Two-vehicle calculation for every shift in `data/fleet.json` | `python -m backend.fleet data/fleet.json` |
 | Only the case guide's two-vehicle shift and its breakdown | `python -m backend.fleet data/fleet.json --shift case` |
 | API server | `uvicorn backend.main:app --reload` |
+
+`python run.py` serves the dashboard at http://127.0.0.1:8000 (the next free port if 8000
+is busy; `--port 9000` to choose, `--no-browser` to skip opening a window). Stop it with
+Ctrl+C.
+
+## Dashboard
+
+Plain HTML, CSS and JavaScript in `frontend/` (no build step, no internet needed), served
+by the same FastAPI app. Every result comes from the API; the page never plans on its own.
+
+- **One vehicle**: pick a scenario (starting data, judges' runs J1–J4, the two baseline
+  comparisons), edit sites and limits, and the plan recalculates on every valid change.
+  The result shows the starting conditions it was calculated from, urgent sites served,
+  weight and time against the limits as bars with one segment per site, the run with
+  weight and time so far, totals as formulas (`30 + 20 = 50 kg`) and every deferred site
+  with the limit that blocks it. Pointing at a deferred site draws it on the bars past
+  the limit; pointing at any result row highlights its source row in the inputs.
+  Each judges' run shows the case guide's expected result and whether ours matches.
+- **Replanning**: *Mark serviced* moves a planned site into a locked Completed list (its
+  load and time stay in the run); the rest is replanned. If a lowered limit is below
+  actual usage, a red banner shows the excess and no new sites are added.
+- **Invalid input**: the fields the API names turn red with its message; the last valid
+  result stays on screen, labelled with its time and the field to fix.
+- **Two vehicles**: V1 and V2 side by side with their sites, load and time bars and
+  completed trips; fleet totals; why each unserved site fits neither vehicle; joint vs
+  sequential with the site that made the difference ringed. Scenarios come from
+  `data/fleet.json` (test shift, breakdown, our two examples).
+- **Compare**: the simple baseline and the planner side by side, with the baseline's
+  decision for every site.
+- **Operation log**: every input change, serviced mark, scenario and recalculation with
+  plan, urgent sites, weight and time before → after. Inputs and log are kept in the
+  browser (localStorage); *Reset to starting data* reloads `data/*.json`.
+
+To check a judges' run in the dashboard: choose *J1*–*J4* under Scenario (J4 has step
+buttons, or make the same changes by hand) and read the green "Result matches the case
+guide" line. On *Two vehicles*, the test shift's breakdown step does the same for the
+breakdown.
+
+## API
 
 With the server running, open http://127.0.0.1:8000/docs: every endpoint can be tried
 there with "Try it out". `GET /api/defaults` returns the demo data from `data/`, ready to
@@ -147,8 +187,18 @@ C · joint plan: 2 urgent · 65 kg · 40 min total trip time
     within the new limits; a vehicle whose new limit is below actual usage reports the
     excess and gets no new sites;
   - CLI printing each vehicle's sites, load and time.
-- `backend/main.py` — FastAPI endpoints listed above.
-- `tests/` — 91 tests, including random-shift cross-checks of both planners against an
+- `backend/main.py` — FastAPI endpoints listed above; serves the dashboard at `/`.
+- `frontend/` — dispatcher dashboard (see [Dashboard](#dashboard)); `run.py` starts it.
+- `tests/` — 92 tests, including random-shift cross-checks of both planners against an
   independent brute force (400 single-vehicle and 300 two-vehicle shifts).
 
-In progress: dashboard (`frontend/`), comparative experiment (`experiment/`).
+In progress: comparative experiment (`experiment/`).
+
+## Sources
+
+- [FastAPI](https://fastapi.tiangolo.com/), [uvicorn](https://www.uvicorn.org/),
+  [pytest](https://pytest.org/), [httpx](https://www.python-httpx.org/) — installed from
+  `requirements.txt`.
+- [Lucide](https://lucide.dev/) icons (ISC license; includes icons from Feather, MIT),
+  copied as inline SVG paths into `frontend/app.js`.
+- Case data: the case guide's site table and control runs (`docs/CASE_GUIDE_EN.md`).

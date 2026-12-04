@@ -19,18 +19,21 @@ Win (top 3) Student League with a flawless GreenTech "Recycling Collection Plann
 - [ ] 03 by Dec 5 12:00 — final tag + all materials
 - [ ] 04 Dec 5 12:00–14:00 — pitch (check slot)
 
-## Done (Dec 4, as of 16:12) — 91 tests green (`python -m pytest`)
+## Done (Dec 4, as of 16:55) — 92 tests green (`python -m pytest`)
 - Data: data/sites.json (A–D), data/limits.json (50/35), data/fleet.json (shifts `case` + breakdown, `own-urgent`, `own-weight`).
 - backend/models.py: validation with field paths, Decimal quantities, Vehicle, CompletedTrip, parse_shift / parse_serviced / parse_fleet, to_jsonable.
 - backend/planner.py: exact single-vehicle plan, greedy baseline, compare, mark_serviced, replan, deferred-site explanations.
 - backend/fleet.py: joint (C), sequential (B), id_order (A), breakdown via completed trips, compare_fleet, CLI.
 - backend/main.py: FastAPI (endpoints below). docs/REQUIREMENTS.md ticked (logic/API vs UI split).
+- Dashboard (Kənan's prompt, 16:15–16:55): frontend/index.html + app.css + app.js served at / (assets at /assets), `python run.py` (opens browser). Tabs: One vehicle (scenarios start/J1–J4/45-35/equal with live "matches the case guide" check, J4 step buttons; bars with one segment per site + red overflow ghost on hover; run with weight/time so far; formulas; deferred lines; empty-plan reason; hover links result ↔ input row), validation (red fields + "Showing last valid result (hh:mm) — fix: …"), replanning (Mark serviced → locked Completed + Undo, blocked banner), Two vehicles (V1/V2 cards, Mark serviced per vehicle, unserved reasons per vehicle, joint vs sequential with deciding site ringed, breakdown step), Compare (baseline trace vs planner), operation log (before → after, localStorage, Reset to starting data). All judges' runs + fleet shift + breakdown verified by clicking in the browser pane. README has Dashboard + Sources (Lucide = ISC).
 - README (cp2): setup, run table, endpoint table with example bodies, demo data table, control-run table (input → expected → test name, `python -m pytest -k control_run -v`), two-vehicle shift + breakdown (CLI `--shift case`, test selector, output excerpt). Examples checked against the real API.
 - Tests: control runs 1–4, 45/35 + equal shift, validation, replan, fleet case + breakdown + own shift, tie-breaks, API; brute-force cross-checks (400 single, 300 fleet random shifts); mutation check of fleet tests done.
-- Commits: 8497d47 (red tests), 792772f (planner), c9cc4c3 (fleet + API), 3f70d16 (tie-break + process rule), fbc6a79 (README for cp2) = **tag cp2** (annotated, pushed).
-- Site AI log: entries #1–#12 saved, count = 12 (verified after reload, no duplicates). Kənan had entered none. Rule: add every new entry to the site right after writing it locally. Next entry = **#13**. Site form: expand the "AI log" section, scroll with the mouse wheel until "Add entry" is in view, click it, then fill the fields.
+- Commits: 8497d47 (red tests), 792772f (planner), c9cc4c3 (fleet + API), 3f70d16 (tie-break + process rule), fbc6a79 (README for cp2) = **tag cp2** (annotated, pushed). UI commits (author Kənan): 523dbb1 (authorship rule), b8a69fb, 256ab57, 150bbd6, deedbb8, cc4e3c8, 8063391, 4a34422 + docs commit.
+- Site AI log: entries #1–#12 saved, count = 12 (verified after reload, no duplicates). #13 (Kənan, dashboard) written locally; site save pending/see below. Rule: add every new entry to the site right after writing it locally. Next entry = **#14**. Site form: expand the "AI log" section, scroll with the mouse wheel until "Add entry" is in view, click it, then fill the fields.
 
 ## Decisions
+- Authorship (CLAUDE.md §8): commits + AI-log entries default to the Captain; prompts starting "This prompt is from Kənan" → `--author="Kənan Paşazadə <…asoiu.edu.az>"` and Contributor: Kənan.
+- UI: one accent (emerald), red = urgent/errors, amber = warnings/blocking limits; expected results for J1–J4, fleet shift/breakdown and own examples live in frontend/app.js and apply only while inputs equal the scenario's.
 - Stack: Python 3.13 + FastAPI + HTML/JS, localhost. venv `.venv` (gitignored); requirements.txt = fastapi, uvicorn, pytest, httpx.
 - Data separate from logic; tests use inline copies of guide data, separate tests check the shipped files.
 - Quantities Decimal (exact). Caps: one vehicle ≤ 16 sites (2^n, ~90 ms worst), fleet ≤ 12 sites (3^n, ~360 ms worst). Fleet = exactly 2 vehicles. Limits must be > 0.
@@ -53,10 +56,12 @@ Win (top 3) Student League with a flawless GreenTech "Recycling Collection Plann
 
 ## Next steps
 1. ~~CP02~~ done (16:10).
-2. UI frontend/index.html (Kənan leads): single-vehicle view (inputs editable, plan, totals, remaining, deferred with explanation lines, starting conditions, keep last valid result, field highlights), replanning (mark serviced), fleet view (per-vehicle runs, breakdown, B/A comparison), operation log; served from `/`.
+2. ~~UI~~ done (16:55); Kənan to review it in the browser and adjust wording if he wants.
 3. Experiment (CP03): experiment/reference.py (separate brute force), run_experiment.py, 4 shifts × 3 runs × 3 modes → results.csv + README; then brief, slides, video.
 
 ## Open issues
 - My 15:20 broad `taskkill /IM python.exe` may have closed other Python processes — Captain to check. Rule now in CLAUDE.md §8 (stop only own processes by PID).
 - Site session expires (got HTTP 401 once at ~15:25); if a save fails, ask Captain to log in again.
 - Starlette TestClient deprecation warning (httpx) — harmless.
+- Commits authored by Kənan carry his university e-mail in public git metadata (his request); if he prefers, switch the rule to his GitHub noreply address.
+- Dashboard keeps state in the browser's localStorage: before the demo press "Reset to starting data" (or "Clear log").
