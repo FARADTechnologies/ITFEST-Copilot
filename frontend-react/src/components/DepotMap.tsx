@@ -98,10 +98,12 @@ export function DepotMap({ sites, fleet = false, timeLimit }: { sites: MapSite[]
     const n = sorted.length || 1;
     const start = n === 4 ? -0.75 * Math.PI : -0.5 * Math.PI;
     sorted.forEach((s, i) => {
+      const node = 9 + 11 * Math.sqrt(s.load_kg / maxLoad);
       out[s.id] = {
         a: start + (i * 2 * Math.PI) / n,
-        r: Math.max(DEPOT + 14, s.round_trip_min * k),
-        n: 9 + 11 * Math.sqrt(s.load_kg / maxLoad),
+        // very short trips keep a minimum distance so the node never covers the depot
+        r: Math.max(DEPOT * 1.42 + node + 6, s.round_trip_min * k),
+        n: node,
       };
     });
     return out;
@@ -110,6 +112,11 @@ export function DepotMap({ sites, fleet = false, timeLimit }: { sites: MapSite[]
 
   const rings: number[] = [];
   for (let m = step; m <= ringMax; m += step) rings.push(m);
+  // Ring labels sit between the first two spokes, where no spoke label can cover them.
+  const count = sorted.length || 1;
+  const first = count === 4 ? -0.75 * Math.PI : -0.5 * Math.PI;
+  const labelA = count >= 2 ? first + Math.PI / count : first + Math.PI / 4;
+  const ringLabel = (r: number) => [C + Math.cos(labelA) * r, C + Math.sin(labelA) * r] as const;
 
   const pos = (g: Geo, r = g.r) => [C + Math.cos(g.a) * r, C + Math.sin(g.a) * r] as const;
 
@@ -128,13 +135,26 @@ export function DepotMap({ sites, fleet = false, timeLimit }: { sites: MapSite[]
         {rings.map((m) => (
           <g key={m}>
             <circle cx={C} cy={C} r={m * k} fill="none" stroke="var(--border)" strokeWidth={1} strokeDasharray={m === ringMax ? undefined : "2 4"} />
-            <text x={C} y={C - m * k - 5} textAnchor="middle" className="fill-muted-foreground text-[11px]">
+            <text
+              x={ringLabel(m * k)[0]}
+              y={ringLabel(m * k)[1] + 4}
+              textAnchor="middle"
+              className="fill-muted-foreground text-[10px]"
+              paintOrder="stroke"
+              stroke="var(--card)"
+              strokeWidth={4}
+            >
               {m} min
             </text>
           </g>
         ))}
-        {timeLimit !== undefined && timeLimit > 0 && timeLimit <= ringMax * 1.4 && detailed && (
-          <circle cx={C} cy={C} r={Math.min(timeLimit, ringMax * 1.15) * k} fill="none" stroke="var(--warn)" strokeOpacity={0.45} strokeWidth={1} strokeDasharray="1 3" />
+        {timeLimit !== undefined && timeLimit > 0 && timeLimit <= ringMax * 1.15 && detailed && (
+          <g>
+            <circle cx={C} cy={C} r={timeLimit * k} fill="none" stroke="var(--warn)" strokeOpacity={0.7} strokeWidth={1.2} strokeDasharray="1 3" />
+            <text x={C} y={C + timeLimit * k + 13} textAnchor="middle" className="text-[10px] font-medium" fill="var(--warn)">
+              time limit {fmt(timeLimit)} min: a site beyond it never fits
+            </text>
+          </g>
         )}
 
         {drawOrder.map((s) => {

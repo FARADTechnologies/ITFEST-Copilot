@@ -48,7 +48,7 @@ export function FleetView() {
 
   return (
     <div className={cn("grid gap-5", detailed ? "lg:grid-cols-[440px_minmax(0,1fr)]" : "lg:grid-cols-[360px_minmax(0,1fr)]")}>
-      <aside className="min-w-0">
+      <aside className="order-2 min-w-0 lg:order-1">
         <Panel title="Shift inputs" bodyClass="space-y-5">
           <Section title="Scenario">
             {list.length > 0 && sc && (
@@ -89,7 +89,7 @@ export function FleetView() {
         </Panel>
       </aside>
 
-      <div className="min-w-0 space-y-4">
+      <div className="order-1 min-w-0 space-y-4 lg:order-2">
         <StaleBanner tab="fleet" ctx={ctx} />
         {v ? (
           <>
@@ -174,7 +174,7 @@ function Hero({ v }: { v: FV }) {
   });
   for (const u of v.joint.unserved) if (v.byId[u.id]) mapSites.push({ ...v.byId[u.id], state: "wait" });
   return (
-    <section className="grid overflow-hidden rounded-lg border bg-card xl:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]">
+    <section className="grid overflow-hidden rounded-lg border bg-card lg:grid-cols-[minmax(0,1.12fr)_minmax(0,1fr)]">
       <div className="min-w-0 p-6">
         <p className="mb-3 text-sm text-muted-foreground">{v.completed.length ? "Re-planned after collected sites" : "Joint dispatch plan"}</p>
         <div className="space-y-2.5">
@@ -222,7 +222,7 @@ function Hero({ v }: { v: FV }) {
           )}
         </div>
       </div>
-      <div className="min-w-0 border-t p-5 xl:border-t-0 xl:border-l">
+      <div className="min-w-0 border-t p-5 lg:border-t-0 lg:border-l">
         <div className="mb-1 flex items-baseline justify-between text-sm">
           <span className="font-semibold">Depot map</span>
           <span className="text-xs text-muted-foreground">line length = round trip</span>
@@ -309,7 +309,7 @@ function PlanColumn({ title, sub, plan, mark, tone, v }: { title: string; sub: s
                     )}
                     title={mark.has(id) ? (tone === "key" ? `${id}: only the joint plan serves it` : `${id}: served instead`) : undefined}
                   >
-                    <SiteChip id={id} kind={r.completed.includes(id) ? "done" : kindOf(r.vehicle, i)} size="sm" urgent={!!v.byId[id]?.urgent} />
+                    <SiteChip id={id} kind={r.completed.includes(id) ? "done" : kindOf(r.vehicle, i)} urgent={!!v.byId[id]?.urgent} />
                   </span>
                 ))
               ) : (
@@ -325,6 +325,12 @@ function PlanColumn({ title, sub, plan, mark, tone, v }: { title: string; sub: s
       <div className="mt-3 border-t pt-2 text-sm font-medium tabular-nums">
         {plan.urgent_count} urgent, {fmt(plan.total_weight)} kg, {fmt(plan.total_time)} min
       </div>
+      {mark.size > 0 && (
+        <p className={cn("mt-1 text-xs font-medium", tone === "key" ? "text-run-strong" : "text-warn")}>
+          {tone === "key" ? "Only this plan serves " : "Serves instead: "}
+          {[...mark].map((id) => `${id}${v.byId[id]?.urgent ? " (urgent)" : ""}`).join(", ")}
+        </p>
+      )}
     </div>
   );
 }

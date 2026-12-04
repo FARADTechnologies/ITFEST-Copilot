@@ -37,9 +37,9 @@ function Mark() {
 function Connection() {
   const offline = useStore((s) => s.rt.single.offline || s.rt.fleet.offline);
   return (
-    <span className="hidden items-center gap-1.5 text-xs text-muted-foreground md:inline-flex" role="status">
+    <span className="inline-flex items-center gap-1.5 text-xs text-muted-foreground" role="status" title={offline ? "Planner offline" : "Planner online"}>
       <span className={cn("size-2 rounded-full", offline ? "bg-urgent" : "bg-run")} />
-      {offline ? "Planner offline: start it with python run.py" : "Planner online"}
+      <span className={offline ? "" : "hidden 2xl:inline"}>{offline ? "Planner offline: start it with python run.py" : "Planner online"}</span>
     </span>
   );
 }
@@ -80,7 +80,7 @@ export default function App() {
               <div className="text-xs text-muted-foreground">Campus depot dispatch</div>
             </div>
           </div>
-          <nav role="tablist" aria-label="Views" className="flex items-center gap-1">
+          <nav role="tablist" aria-label="Views" className="-mx-1 flex max-w-full items-center gap-1 overflow-x-auto px-1">
             {TABS.map((t) => (
               <button
                 key={t.id}
@@ -88,7 +88,7 @@ export default function App() {
                 aria-selected={tab === t.id}
                 onClick={() => setTab(t.id)}
                 className={cn(
-                  "inline-flex h-8 items-center rounded-md px-3 text-sm font-medium transition-colors focus-visible:ring-2 focus-visible:ring-ring/40 focus-visible:outline-none",
+                  "inline-flex h-8 shrink-0 items-center rounded-md px-3 text-sm font-medium whitespace-nowrap transition-colors focus-visible:ring-2 focus-visible:ring-ring/40 focus-visible:outline-none",
                   tab === t.id ? "bg-run-soft text-run-strong" : "text-muted-foreground hover:bg-secondary hover:text-foreground",
                 )}
               >

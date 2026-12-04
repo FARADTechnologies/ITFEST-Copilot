@@ -34,7 +34,7 @@ export function CompareView() {
 
   return (
     <div className={cn("grid items-start gap-5", detailed ? "lg:grid-cols-[440px_minmax(0,1fr)]" : "lg:grid-cols-[360px_minmax(0,1fr)]")}>
-      <Panel title="Shift inputs">
+      <Panel title="Shift inputs" className="order-2 lg:order-1">
         <div className="space-y-5">
           <Section title="Scenario">
             <ScenarioSelect id="compare-scenario" value={sc.id} options={COMPARE_SCENARIOS} onChange={(id) => loadCompare(id)} />
@@ -71,7 +71,7 @@ export function CompareView() {
         </div>
       </Panel>
 
-      <div className="min-w-0 space-y-4">
+      <div className="order-1 min-w-0 space-y-4 lg:order-2">
         <StaleBanner tab="compare" ctx={ctx} />
         {last ? (
           <Results v={last.view} at={last.at} detailed={detailed} stale={stale} />

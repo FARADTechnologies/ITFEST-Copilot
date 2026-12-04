@@ -64,7 +64,7 @@ export function SingleView() {
 
   return (
     <div className={cn("grid gap-5", detailed ? "lg:grid-cols-[440px_minmax(0,1fr)]" : "lg:grid-cols-[360px_minmax(0,1fr)]")}>
-      <aside className="min-w-0">
+      <aside className="order-2 min-w-0 lg:order-1">
         <Panel title="Shift inputs" bodyClass="space-y-5">
           <Section title="Scenario">
             <ScenarioSelect id="single-scenario" value={sc.id} options={SINGLE_SCENARIOS} onChange={(id) => loadSingle(id)} />
@@ -89,7 +89,7 @@ export function SingleView() {
         </Panel>
       </aside>
 
-      <div className={cn("min-w-0 space-y-4", (rt.errors.length > 0 || rt.offline) && v && "[&_.stale-dim]:opacity-60")}>
+      <div className={cn("order-1 min-w-0 space-y-4 lg:order-2", (rt.errors.length > 0 || rt.offline) && v && "[&_.stale-dim]:opacity-60")}>
         <StaleBanner tab="single" ctx={ctx} />
         {v ? (
           <>
@@ -179,7 +179,7 @@ function Hero({ v }: { v: SV }) {
     ...v.sitesIn.filter((s) => !v.planned.some((p) => p.id === s.id)).map((s) => ({ ...s, state: "wait" as const })),
   ];
   return (
-    <section className="stale-dim grid overflow-hidden rounded-lg border bg-card transition-opacity xl:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]">
+    <section className="stale-dim grid overflow-hidden rounded-lg border bg-card transition-opacity lg:grid-cols-[minmax(0,1.12fr)_minmax(0,1fr)]">
       <div className="min-w-0 p-6">
         <p className="mb-2 text-sm text-muted-foreground">{v.mode === "replan" ? "Re-planned after collected sites" : "Dispatch plan"}</p>
         <Headline v={v} />
@@ -211,7 +211,7 @@ function Hero({ v }: { v: SV }) {
           )}
         </div>
       </div>
-      <div className="min-w-0 border-t p-5 xl:border-t-0 xl:border-l">
+      <div className="min-w-0 border-t p-5 lg:border-t-0 lg:border-l">
         <div className="mb-1 flex items-baseline justify-between text-sm">
           <span className="font-semibold">Depot map</span>
           <span className="text-xs text-muted-foreground">line length = round trip</span>
