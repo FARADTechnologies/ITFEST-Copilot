@@ -1,0 +1,318 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Recycling Collection Planner — Team FARAD</title>
+<!-- 6 slides, 1920 x 1080 each. Export: python docs/tools/build_docs.py slides -> docs/FARAD_slides.pdf
+     Every screenshot is a real capture of the dashboard (docs/img, made by build_docs.py shots). -->
+<style>
+@font-face { font-family: Inter; font-weight: 100 900; src: url(../assets/fonts/inter-latin-wght-normal.woff2) format("woff2"); }
+@font-face { font-family: Inter; font-weight: 100 900; src: url(../assets/fonts/inter-latin-ext-wght-normal.woff2) format("woff2");
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF; }
+@page { size: 1920px 1080px; margin: 0; }
+:root {
+  --ink: #171717; --muted: #525252; --faint: #737373; --line: #e5e5e5; --soft: #f5f5f5;
+  --run: #059669; --run-strong: #047857; --run-soft: #ecfdf5; --urgent: #dc2626; --v2: #2563eb; --todo: #b45309;
+}
+* { box-sizing: border-box; }
+html { font-family: Inter, system-ui, sans-serif; color: var(--ink); font-feature-settings: "tnum" 1, "cv11" 1;
+  -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+body { margin: 0; }
+@media screen { body { background: var(--soft); } .slide { zoom: var(--z, 0.5); margin: 24px auto; box-shadow: 0 0 0 1px var(--line); } }
+
+.slide { position: relative; width: 1920px; height: 1080px; overflow: hidden; background: #fff; padding: 84px 104px 0;
+  break-after: page; font-size: 28px; line-height: 1.38; }
+.slide:last-child { break-after: auto; }
+h1 { font-size: 60px; line-height: 1.08; letter-spacing: -0.022em; font-weight: 650; margin: 0 0 44px; }
+h2 { font-size: 30px; font-weight: 650; letter-spacing: -0.01em; margin: 0 0 18px; }
+p { margin: 0 0 18px; }
+.muted { color: var(--muted); }
+.foot { position: absolute; left: 104px; right: 104px; bottom: 40px; display: flex; justify-content: space-between;
+  font-size: 24px; color: var(--faint); }
+.foot b { color: var(--muted); font-weight: 600; }
+.mark { width: 56px; height: 56px; flex: none; }
+.cols { display: grid; gap: 72px; }
+.crop { position: relative; overflow: hidden; border: 1px solid var(--line); border-radius: 14px; background: #fff; }
+.crop img { position: absolute; display: block; max-width: none; }
+.list { list-style: none; margin: 0; padding: 0; }
+.list li { position: relative; padding-left: 34px; margin-bottom: 18px; }
+.list li::before { content: ""; position: absolute; left: 4px; top: 15px; width: 12px; height: 12px; border-radius: 50%; background: var(--run); }
+.urg { color: var(--urgent); font-weight: 600; }
+.chip { display: inline-flex; align-items: center; justify-content: center; min-width: 46px; height: 46px; padding: 0 10px;
+  border-radius: 23px; font-weight: 650; font-size: 26px; }
+.chip.run { background: var(--run); color: #fff; }
+.chip.urgent { box-shadow: 0 0 0 3px #fff, 0 0 0 6px var(--urgent); }
+.chip.v2 { background: var(--v2); color: #fff; }
+.chip.wait { background: #fff; color: var(--ink); box-shadow: inset 0 0 0 2px #a3a3a3; }
+
+/* 1 · title */
+.s1 { padding-top: 0; display: grid; grid-template-columns: 1fr 640px; gap: 96px; align-items: center; }
+.s1 .brand { display: flex; align-items: center; gap: 18px; font-size: 28px; font-weight: 600; color: var(--muted); margin-bottom: 40px; }
+.s1 h1 { font-size: 92px; line-height: 1.02; margin-bottom: 26px; }
+.s1 .q { font-size: 56px; line-height: 1.12; letter-spacing: -0.018em; color: var(--run-strong); font-weight: 600; margin-bottom: 56px; }
+.s1 .who { font-size: 30px; line-height: 1.5; }
+.s1 .who span { color: var(--muted); }
+.s1 .side { display: flex; flex-direction: column; gap: 18px; }
+.s1 .repo { display: grid; grid-template-columns: 150px 1fr; gap: 28px; align-items: center; font-size: 24px; color: var(--muted); margin-top: 56px; }
+.s1 .repo img { width: 150px; height: 150px; }
+.s1 .repo b { display: block; color: var(--ink); font-weight: 600; font-size: 28px; margin-top: 4px; }
+
+/* 2 · problem */
+.s2 .cols { grid-template-columns: 760px 1fr; }
+table { border-collapse: collapse; width: 100%; font-size: 27px; }
+th { text-align: left; font-weight: 600; color: var(--muted); font-size: 24px; padding: 10px 14px; border-bottom: 2px solid var(--line); }
+td { padding: 12px 14px; border-bottom: 1px solid var(--line); }
+td.n, th.n { text-align: right; }
+.versus { display: grid; grid-template-columns: 1fr 1fr; gap: 22px; margin-top: 36px; }
+.box { border: 1px solid var(--line); border-radius: 14px; padding: 24px 28px; }
+.box.win { border-color: var(--run); background: var(--run-soft); }
+.box .lab { font-size: 24px; color: var(--muted); margin-bottom: 10px; }
+.box .ans { display: flex; gap: 12px; align-items: center; margin-bottom: 12px; font-size: 30px; font-weight: 600; }
+.box .num { font-size: 26px; }
+
+/* 3 · product */
+.s3 { padding-top: 70px; }
+.s3 h1 { margin-bottom: 30px; }
+.s3 .cols { grid-template-columns: 1180px 1fr; gap: 56px; }
+.callout { position: absolute; display: flex; align-items: center; gap: 10px; background: var(--run-strong); color: #fff;
+  font-size: 25px; font-weight: 600; padding: 8px 18px; border-radius: 24px; box-shadow: 0 6px 18px rgba(4, 120, 87, 0.28); white-space: nowrap; }
+.callout::after { content: ""; position: absolute; width: 14px; height: 14px; background: var(--run-strong); transform: rotate(45deg); }
+.callout.down::after { left: 26px; bottom: -6px; }
+.callout.left::after { left: -6px; top: 50%; margin-top: -7px; }
+.callout.up::after { left: 26px; top: -6px; }
+.s3 .side p { font-size: 26px; }
+
+/* 4 · method */
+.s4 { padding-top: 70px; } .s4 h1 { margin-bottom: 30px; } .s4 .cols { grid-template-columns: 1fr 1fr; gap: 88px; } .s4 .list li { margin-bottom: 12px; }
+.proof { display: grid; grid-template-columns: 170px 1fr; column-gap: 26px; row-gap: 14px; align-items: baseline; margin: 0; }
+.proof dt { font-size: 46px; font-weight: 650; letter-spacing: -0.02em; color: var(--run-strong); text-align: right; white-space: nowrap; }
+.proof dd { margin: 0; }
+.mono { font-family: "Cascadia Mono", Consolas, monospace; font-size: 0.88em; background: var(--soft); padding: 0 8px; border-radius: 6px; }
+
+/* 5 · fleet + experiment */
+.s5 .cols { grid-template-columns: 720px 1fr; gap: 80px; }
+.s5 table td, .s5 table th { padding: 12px 14px; }
+.s5 td.big { font-size: 34px; font-weight: 650; }
+.lane { display: grid; grid-template-columns: 76px 1fr; align-items: center; gap: 16px; margin: 10px 0; }
+.lane .v { font-size: 24px; font-weight: 650; color: #fff; border-radius: 8px; text-align: center; padding: 4px 0; }
+.lane .v.v1 { background: var(--run); } .lane .v.v2 { background: var(--v2); }
+.bar { display: flex; height: 54px; border-radius: 10px; background: var(--soft); box-shadow: inset 0 0 0 1px var(--line); overflow: hidden; }
+.seg { display: flex; align-items: center; justify-content: center; font-size: 24px; font-weight: 600; color: #fff;
+  border-right: 3px solid #fff; white-space: nowrap; }
+.seg.v1 { background: var(--run); } .seg.v2 { background: var(--v2); }
+.seg.u { text-decoration: underline; text-decoration-color: #fecaca; text-decoration-thickness: 3px; text-underline-offset: 6px; }
+.plan-h { display: flex; justify-content: space-between; align-items: baseline; margin: 26px 0 4px; font-size: 26px; font-weight: 600; }
+.plan-h span { color: var(--muted); font-weight: 500; }
+.lost { margin-top: 22px; padding: 18px 24px; border-radius: 12px; border: 1px solid var(--line); background: var(--soft); font-size: 26px; }
+
+/* 6 · AI and team */
+.s6 { padding-top: 70px; }
+.s6 h1 { margin-bottom: 30px; }
+.stages { display: flex; gap: 0; margin: 0 0 34px; padding: 0; list-style: none; counter-reset: st; }
+.stages li { flex: 1; counter-increment: st; position: relative; padding: 0 14px 0 0; font-size: 24px; line-height: 1.3; }
+.stages li::before { content: counter(st); display: flex; align-items: center; justify-content: center; width: 40px; height: 40px;
+  border-radius: 50%; background: var(--run-soft); color: var(--run-strong); font-weight: 650; margin-bottom: 10px; }
+.stages li::after { content: ""; position: absolute; top: 20px; left: 50px; right: 18px; height: 2px; background: var(--line); }
+.stages li:last-child::after { display: none; }
+.decisions { display: grid; grid-template-columns: repeat(3, 1fr); gap: 26px; margin-bottom: 34px; }
+.decisions .box { font-size: 24px; line-height: 1.36; padding: 22px 26px; }
+.decisions h2 { font-size: 27px; margin-bottom: 10px; }
+.bottom { display: grid; grid-template-columns: 1fr 1fr; gap: 56px; font-size: 25px; }
+.todo { color: var(--todo); font-weight: 650; }
+</style>
+</head>
+<body>
+
+<!-- 1 · Title -->
+<section class="slide s1">
+  <div>
+    <div class="brand">
+      <svg class="mark" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#047857"/><path d="M16 16 8 9M16 16l9-3.5M16 16v9" stroke="#fff" stroke-width="2" stroke-linecap="round"/><circle cx="8" cy="9" r="2.4" fill="#fff"/><circle cx="25" cy="12.5" r="2.4" fill="#fff"/><circle cx="16" cy="25" r="2.4" fill="#fff"/><rect x="13" y="13" width="6" height="6" rx="1.6" fill="#fff"/></svg>
+      Team FARAD · GreenTech track
+    </div>
+    <h1>Recycling Collection Planner —</h1>
+    <div class="q">where should the truck go?</div>
+    <div class="who">Dadaşzadə Həsən <span>(Captain)</span> and Paşazadə Kənan<br><span>Student League · Co-Pilot Hackathon Final, IT FEST Astana 2026</span></div>
+    <div class="repo">
+      <img src="assets/qr-repo.svg" alt="QR code: repository URL">
+      <div>Repository, run instructions and all results<b>github.com/FARADTechnologies/ITFEST-Copilot</b></div>
+    </div>
+  </div>
+  <div class="side">
+    <div class="crop" style="width:640px;height:664px">
+      <img src="../img/one-vehicle-j1.png" alt="Depot map from the dashboard: judges' run 1" style="width:2304px;left:-1576px;top:-200px">
+    </div>
+    <p class="muted" style="font-size:24px;margin:0">The dashboard's depot map for judges' run 1: line length = round trip, red ring = urgent.</p>
+  </div>
+</section>
+
+<!-- 2 · Problem and user -->
+<section class="slide s2">
+  <h1>One truck, two limits: which containers first?</h1>
+  <div class="cols">
+    <div>
+      <h2>The user: the campus depot dispatcher</h2>
+      <ul class="list">
+        <li>One run from the depot; the round trips of the chosen sites add up.</li>
+        <li>A <b>weight limit</b> and a <b>time limit</b>; each load is taken in full or not at all.</li>
+        <li>A container is <span class="urg">urgent</span> at 85 % full or more.</li>
+        <li>Needs the answer in seconds — and why a full container waits.</li>
+      </ul>
+    </div>
+    <div>
+      <table>
+        <thead><tr><th>Site</th><th></th><th class="n">Fill</th><th class="n">Load</th><th class="n">Round trip</th></tr></thead>
+        <tbody>
+          <tr><td><b>A</b></td><td>Building 1</td><td class="n urg">90 %</td><td class="n">30 kg</td><td class="n">15 min</td></tr>
+          <tr><td><b>B</b></td><td>Cafeteria</td><td class="n urg">95 %</td><td class="n">20 kg</td><td class="n">20 min</td></tr>
+          <tr><td><b>C</b></td><td>Residence hall</td><td class="n urg">88 %</td><td class="n">25 kg</td><td class="n">15 min</td></tr>
+          <tr><td><b>D</b></td><td>Building 2</td><td class="n">60 %</td><td class="n">10 kg</td><td class="n">10 min</td></tr>
+        </tbody>
+      </table>
+      <div class="versus">
+        <div class="box">
+          <div class="lab">45 kg, 35 min · in table order</div>
+          <div class="ans"><span class="chip run urgent">A</span>+<span class="chip run">D</span></div>
+          <div class="num"><b>1 urgent</b> · 40 kg · 25 min</div>
+        </div>
+        <div class="box win">
+          <div class="lab">45 kg, 35 min · our planner</div>
+          <div class="ans"><span class="chip run urgent">B</span>+<span class="chip run urgent">C</span></div>
+          <div class="num"><b>2 urgent</b> · 45 kg · 35 min</div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="foot"><span><b>Team FARAD</b> · Recycling Collection Planner</span><span>2 / 6</span></div>
+</section>
+
+<!-- 3 · The product -->
+<section class="slide s3">
+  <h1>The answer first, the reason one click away</h1>
+  <div class="cols">
+    <div class="crop" style="width:1180px;height:700px">
+      <!-- css region x 395..1405, y 66..665 of a 1440 x 900 capture, scale 1180/1010 -->
+      <img src="../img/one-vehicle-j1-why.png" alt="One vehicle, judges' run 1, with Why? open on C" style="width:1682px;left:-461px;top:-77px">
+      <div class="callout down" style="left:24px;top:24px">Answer first</div>
+      <div class="callout left" style="left:640px;top:330px">Why? names the limit</div>
+      <div class="callout up" style="left:800px;top:618px">Depot map</div>
+    </div>
+    <div class="side">
+      <h2>During the run</h2>
+      <p class="muted">Mark A collected: its 30 kg and 15 min stay in the run; the rest is re-planned. Then cut the weight limit to 25 kg:</p>
+      <div class="crop" style="width:500px;height:278px">
+        <!-- css region x 395..925, y 66..361 of one-vehicle-j4-blocked.png -->
+        <img src="../img/one-vehicle-j4-blocked.png" alt="Replanning blocked: the truck is over its weight limit" style="width:1358px;left:-373px;top:-62px">
+      </div>
+      <p style="margin-top:18px">5 kg over capacity: new trips are blocked, A stays in the history.</p>
+    </div>
+  </div>
+  <div class="foot"><span><b>Team FARAD</b> · Recycling Collection Planner</span><span>3 / 6</span></div>
+</section>
+
+<!-- 4 · How it works and how we know it is right -->
+<section class="slide s4">
+  <h1>Exact, explained, and checked</h1>
+  <div class="cols">
+    <div>
+      <h2>How it works</h2>
+      <ul class="list">
+        <li><b>Exact search:</b> every take / skip choice for one truck, every skip / V1 / V2 assignment for two.</li>
+        <li><b>The case's order:</b> most urgent sites, then most weight, then shortest time, then alphabetically first.</li>
+        <li><b>Explanations:</b> each waiting site names the limit it would break and the best plan that includes it.</li>
+        <li><b>Joint planning:</b> both vehicles in one search, every site collected once.</li>
+      </ul>
+    </div>
+    <div>
+      <h2>How we know it is right</h2>
+      <dl class="proof">
+        <dt>113</dt><dd>automated tests, all green (<span class="mono">python -m pytest</span>)</dd>
+        <dt>4 / 4</dt><dd>judges' control runs, written as failing tests before any planner code</dd>
+        <dt>700</dt><dd>random shifts cross-checked against separate brute-force searches (400 one-vehicle, 300 two-vehicle)</dd>
+        <dt>12 / 12</dt><dd>expected results of the case guide, rechecked live in the app's <i>Case checks</i> tab</dd>
+      </dl>
+    </div>
+  </div>
+  <div class="crop" style="width:1712px;height:236px;margin-top:30px">
+    <!-- css region x 30..1410, y 62..252 of case-checks.png (summary and table header), scale 1712/1380 -->
+    <img src="../img/case-checks.png" alt="Case checks tab: 12 of 12 match the case guide" style="width:1786px;left:-37px;top:-77px">
+  </div>
+  <div class="foot"><span><b>Team FARAD</b> · Recycling Collection Planner</span><span>4 / 6</span></div>
+</section>
+
+<!-- 5 · Two vehicles and the experiment -->
+<section class="slide s5">
+  <h1>Two vehicles: plan them together</h1>
+  <div class="cols">
+    <div>
+      <p class="muted" style="font-size:26px">4 shifts × 3 runs (original, V2 −5 min, after the first trip), checked by an independent reference script.</p>
+      <table>
+        <thead><tr><th>Mode</th><th class="n">Optimal</th><th class="n">Violations</th><th class="n">Duplicates</th></tr></thead>
+        <tbody>
+          <tr><td>C · joint</td><td class="n big" style="color:var(--run-strong)">12 / 12</td><td class="n">0</td><td class="n">0</td></tr>
+          <tr><td>A · ID order</td><td class="n big">7 / 12</td><td class="n">0</td><td class="n">0</td></tr>
+          <tr><td>B · V2 first, then V1</td><td class="n big">5 / 12</td><td class="n">0</td><td class="n">0</td></tr>
+        </tbody>
+      </table>
+      <p style="margin-top:28px;font-size:26px">Case test shift: V1 A, V2 B+C, 3 urgent, 75 kg. After the breakdown V2 takes C+D: 2 urgent, 65 kg.</p>
+    </div>
+    <div>
+      <h2>Shift S3: where planning V2 first loses</h2>
+      <div class="plan-h">Joint plan <span>90 kg</span></div>
+      <div class="lane"><div class="v v1">V1</div>
+        <div class="bar" style="width:640px"><div class="seg v1 u" style="width:400px">A 25</div><div class="seg v1 u" style="width:240px">B 15</div></div></div>
+      <div class="lane"><div class="v v2">V2</div>
+        <div class="bar" style="width:800px"><div class="seg v2" style="width:480px">C 30</div><div class="seg v2 u" style="width:320px">D 20</div></div></div>
+      <div class="plan-h">V2 first, then V1 <span>70 kg</span></div>
+      <div class="lane"><div class="v v1">V1</div>
+        <div class="bar" style="width:640px"><div class="seg v1 u" style="width:320px">D 20</div></div></div>
+      <div class="lane"><div class="v v2">V2</div>
+        <div class="bar" style="width:800px"><div class="seg v2 u" style="width:400px">A 25</div><div class="seg v2 u" style="width:240px">B 15</div><div class="seg v2" style="width:160px">E 10</div></div></div>
+      <div class="lost">V2 alone takes A+B+E, so V1 is left with C and D (50 kg &gt; 40 kg): <b>C (30 kg) is never collected</b> — 70 vs 90 kg, in all three runs.
+        <span class="muted">S1: V2 takes A, the only urgent site light enough for V1 — one urgent site lost (depends on a tie in V2's plan).</span></div>
+    </div>
+  </div>
+  <div class="foot"><span><b>Team FARAD</b> · Recycling Collection Planner · bar length = capacity (V1 40 kg, V2 50 kg), underline = urgent</span><span>5 / 6</span></div>
+</section>
+
+<!-- 6 · AI and the team -->
+<section class="slide s6">
+  <h1>How we worked with AI, and who did what</h1>
+  <ol class="stages">
+    <li>Rules, plan, test-first tests</li>
+    <li>One-vehicle planner + replanning</li>
+    <li>Two vehicles + breakdown</li>
+    <li>Dashboard v1</li>
+    <li>Comparative experiment</li>
+    <li>Answer-first dashboard v2</li>
+    <li>Brief, slides, pitch</li>
+  </ol>
+  <div class="decisions">
+    <div class="box"><h2>R3: two answers, one traced</h2>Coach's calculation said B 4/12, ours 5/12. We traced it to which plan the R3 trip comes from and chose the original one, as in the breakdown test; both are reproducible.</div>
+    <div class="box"><h2>Fleet ties: vehicle 1 first</h2>The alphabetical tie-break let V2 take a site while V1 stayed idle. We changed the rule to prefer more sites on V1.</div>
+    <div class="box"><h2>UI: answer first, nothing lost</h2>v1 was correct but dense. v2 leads with the instruction, the numbers and the map; <i>Detailed view</i> and <span class="mono">/classic</span> keep every number.</div>
+  </div>
+  <div class="bottom">
+    <div>
+      <h2>Who did what</h2>
+      <p><b>Captain:</b> <span class="todo">TODO</span></p>
+      <p><b>Kənan:</b> <span class="todo">TODO</span></p>
+    </div>
+    <div>
+      <h2>Limitations</h2>
+      <ul class="list">
+        <li>Star model around the depot: no travel between sites.</li>
+        <li>Exact search is capped at 16 sites (one vehicle) and 12 (two).</li>
+      </ul>
+    </div>
+  </div>
+  <div class="foot"><span><b>Team FARAD</b> · every AI output checked against the case guide or an independent calculation · AI log: 25 entries</span><span>6 / 6</span></div>
+</section>
+
+<script>
+  // On screen, fit the 1920 px slides to the window; print/PDF uses the native size.
+  const fit = () => document.documentElement.style.setProperty("--z", Math.min(1, (innerWidth - 48) / 1920));
+  addEventListener("resize", fit); fit();
+</script>
+</body>
+</html>
