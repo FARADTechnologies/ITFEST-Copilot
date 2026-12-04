@@ -24,12 +24,12 @@ Tick items as they are done. Section 6 lists our own documented assumptions for 
 - [x] Shift inputs: load or enter sites and vehicle limits; readings editable before calculation.
 - [x] Validation: reject duplicate IDs, fill outside 0–100 %, non-positive load or round-trip time.
 - [x] Planning order: max # urgent sites → max weight → min total duration → alphabetically first list of site IDs.
-- [ ] Dispatcher view: selected sites, total weight and duration, remaining capacity and time, deferred sites.
+- [x] (logic/API) / [ ] (UI) Dispatcher view: selected sites, total weight and duration, remaining capacity and time, deferred sites.
 - [x] (logic) / [ ] (UI) For EACH deferred urgent site: the limit that prevents adding it to the current plan.
-- [ ] Recalculation of the ENTIRE plan whenever a reading or limit changes.
-- [ ] Infeasible: empty plan + explanation why.
-- [ ] Starting conditions displayed alongside the result.
-- [ ] Invalid input: identify the field to correct AND keep the last valid result on screen.
+- [x] (API: every call recalculates the whole plan from its inputs) / [ ] (UI) Recalculation of the ENTIRE plan whenever a reading or limit changes.
+- [x] (logic) / [ ] (UI) Infeasible: empty plan + explanation why.
+- [x] (API returns `input` next to every result) / [ ] (UI) Starting conditions displayed alongside the result.
+- [x] (API: HTTP 422 with field paths) / [ ] (UI: keep the last valid result) Invalid input: identify the field to correct AND keep the last valid result on screen.
 - [x] No external services / paid subscriptions required.
 
 ## 2. Prototype testing — replanning during a run
@@ -47,12 +47,12 @@ Tick items as they are done. Section 6 lists our own documented assumptions for 
 - [ ] Demo: change a limit live and trace EVERY number in the final plan to its source row.
 
 ## 3. Required challenge — two vehicles (fleet)
-- [ ] Two vehicles dispatched simultaneously, each with its own weight and time limits; both runs planned jointly.
-- [ ] One vehicle collects each selected site's entire load; no site assigned twice.
-- [ ] Fleet order: max urgent → max weight → min total trip time (any plan tied on all three is acceptable).
-- [ ] Test shift: V1 30 kg / 20 min, V2 45 kg / 35 min → V1: A; V2: B+C; 3 urgent, 75 kg. Show load and time per vehicle.
-- [ ] Breakdown after departure: record V1's completed trip to A; V2 time limit → 25 min; V1 already full; V2 optimal remainder C+D (35 kg, 25 min); shift total 2 urgent, 65 kg. Completed trip stays in history.
-- [ ] Joint vs sequential (V2 chooses its best run first, then V1 gets the remaining sites): design a shift where sequential serves fewer urgent sites or collects less weight; include inputs, both plans, calculated difference.
+- [x] Two vehicles dispatched simultaneously, each with its own weight and time limits; both runs planned jointly.
+- [x] One vehicle collects each selected site's entire load; no site assigned twice.
+- [x] Fleet order: max urgent → max weight → min total trip time (any plan tied on all three is acceptable).
+- [x] Test shift: V1 30 kg / 20 min, V2 45 kg / 35 min → V1: A; V2: B+C; 3 urgent, 75 kg. Show load and time per vehicle.
+- [x] Breakdown after departure: record V1's completed trip to A; V2 time limit → 25 min; V1 already full; V2 optimal remainder C+D (35 kg, 25 min); shift total 2 urgent, 65 kg. Completed trip stays in history.
+- [x] Joint vs sequential (V2 chooses its best run first, then V1 gets the remaining sites): design a shift where sequential serves fewer urgent sites or collects less weight; include inputs, both plans, calculated difference. → data/fleet.json `own-urgent` (−1 urgent, −15 kg, misses G) and `own-weight` (−10 kg, misses A); `python -m backend.fleet data/fleet.json`.
 - Checkpoint extras: [x] 01 fleet constraints · [ ] 02 link to interim two-vehicle calculation · [ ] 03 initial shift, post-breakdown shift, own example.
 - [ ] Pitch: judges change one limit; both runs must remain feasible.
 
@@ -62,6 +62,7 @@ Tick items as they are done. Section 6 lists our own documented assumptions for 
   - A: sites in ID order; assign each to the first vehicle (checked in numerical order) with enough capacity and time.
   - B: optimize V2's run first, then V1's run over the remaining sites.
   - C: optimize both runs jointly (challenge rules).
+  - [x] All three modes implemented in backend/fleet.py (`id_order`, `sequential`, `joint`), same state for all modes (completed trips + remaining limits).
 - Dataset: [ ] 4 shifts of 5–8 sites each. Must cover: weight constraint, time constraint, a vehicle filled exactly to capacity, a site neither vehicle can serve.
 - Runs per shift (same state for all modes): [ ] original limits · [ ] V2 time −5 min · [ ] after recording the first completed trip from plan C with that same −5 reduction (choose shifts where this trip can be recorded). Total 12 runs.
 - Reference: [ ] separate script enumerating 3 options per unserved site (skip / V1 / V2); compare by urgent, weight, time in that order.
@@ -84,8 +85,10 @@ Tick items as they are done. Section 6 lists our own documented assumptions for 
 
 ## 6. Our documented assumptions (put in the project description)
 1. Unloading adds no time (consistent with all expected results).
-2. Vehicle limits are validated as numbers; a 9-minute limit is valid input; negative limits are rejected.
-3. Fleet ties: the guide accepts any tied plan; we break ties deterministically (alphabetical ID lists) so runs are reproducible.
+2. Vehicle limits are validated as numbers; a 9-minute limit is valid input; zero and negative limits are rejected (as for loads and round trips).
+3. Fleet ties: the guide accepts any tied plan; we break ties deterministically (alphabetical ID lists) so runs are reproducible: vehicle 1's ID list is compared first, then vehicle 2's, and an empty list sorts first (so on a full tie a site may go to V2 while V1 stays idle).
 4. "First completed trip from plan C" (experiment run 3) = the first site, in ID order, of vehicle 1's plan C run (vehicle 2's if vehicle 1 is empty). Documented in the experiment README.
-5. Deferred urgent site explanation shows two views: (a) literal — limits exceeded if the site is added to the current plan; (b) urgent-only — limits exceeded by the plan's urgent sites + this site (matches the guide's "A+C exceeds the weight limit").
+5. Deferred urgent site explanation shows, in this order: (a) literal — limits exceeded if the site is added to the current plan; (b) urgent-only — limits exceeded by the plan's urgent sites + this site (matches the guide's "A+C exceeds the weight limit"); (c) the best plan containing the site and the criterion it loses on.
 6. The UI keeps an operation log (input changes, serviced marks, recalculations with before/after numbers) for the pitch.
+7. Exact search size: one vehicle up to 16 sites (2^n subsets), two vehicles up to 12 sites (3^n assignments); larger inputs are rejected with a message. Worst cases measured: 91 ms and ~360 ms.
+8. Quantities are exact decimals (no binary float rounding), so a plan that fills a vehicle exactly is recognised as feasible.

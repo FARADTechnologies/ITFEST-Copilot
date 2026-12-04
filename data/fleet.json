@@ -1,0 +1,44 @@
+{
+  "shifts": [
+    {
+      "id": "case",
+      "title": "Case guide test shift (sites A-D)",
+      "description": "Two vehicles leave the depot together. Sites come from sites.json.",
+      "sites": "sites.json",
+      "vehicles": [
+        {"id": "V1", "capacity_kg": 30, "time_limit_min": 20},
+        {"id": "V2", "capacity_kg": 45, "time_limit_min": 35}
+      ],
+      "breakdown": {
+        "description": "V1 has collected A; V2's time limit drops to 25 min after departure",
+        "completed": [{"vehicle": "V1", "site": "A"}],
+        "limit_changes": [{"vehicle": "V2", "time_limit_min": 25}]
+      }
+    },
+    {
+      "id": "own-urgent",
+      "title": "Own example: sequential planning leaves an urgent site unserved",
+      "description": "V1 can only reach sites within 10 min. Planning V2 first gives V2 site E (heaviest pair E+F), but E is the only urgent site V1 can reach, so G is left behind. Joint planning gives E to V1 and F+G to V2.",
+      "sites": [
+        {"id": "E", "name": "Library",      "material": "Paper",   "fill_pct": 92, "load_kg": 30, "round_trip_min": 10},
+        {"id": "F", "name": "Sports hall",  "material": "Plastic", "fill_pct": 90, "load_kg": 20, "round_trip_min": 20},
+        {"id": "G", "name": "Canteen 2",    "material": "Glass",   "fill_pct": 87, "load_kg": 20, "round_trip_min": 20},
+        {"id": "H", "name": "Admin office", "material": "Paper",   "fill_pct": 50, "load_kg": 5,  "round_trip_min": 5}
+      ],
+      "vehicles": [
+        {"id": "V1", "capacity_kg": 40, "time_limit_min": 10},
+        {"id": "V2", "capacity_kg": 50, "time_limit_min": 40}
+      ]
+    },
+    {
+      "id": "own-weight",
+      "title": "Own example: case sites, smaller V1 - sequential planning collects less weight",
+      "description": "V1 can carry only 25 kg, so it can never take A (30 kg). Planning V2 first gives V2 B+C, and A stays behind. Joint planning gives C to V1 and A+D to V2.",
+      "sites": "sites.json",
+      "vehicles": [
+        {"id": "V1", "capacity_kg": 25, "time_limit_min": 20},
+        {"id": "V2", "capacity_kg": 45, "time_limit_min": 35}
+      ]
+    }
+  ]
+}

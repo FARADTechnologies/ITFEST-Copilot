@@ -65,6 +65,14 @@ def test_control_run_2_50kg_30min_takes_A_and_D(guide_sites, limits):
     assert b.blocking_limits == ("time",)
 
 
+def test_deferred_urgent_explanation_lists_literal_view_first(guide_sites, limits):
+    c = by_id(plan(guide_sites, limits(50, 30)))["C"]
+    literal, urgent_only, best = c.explanation
+    assert "adding C to the current plan A+D would exceed: weight 65 > 50 kg (+15 kg) / time 40 > 30 min (+10 min)" in literal
+    assert "Even with only the urgent sites of the plan, A+C exceeds: weight 55 > 50 kg (+5 kg)" in urgent_only
+    assert "Best plan containing C: C+D" in best and "loses on weight" in best
+
+
 def test_control_run_3_9min_no_feasible_trip_clears_plan(guide_sites, limits):
     previous = plan(guide_sites, limits(50, 35))
     assert previous.selected == ("A", "B")

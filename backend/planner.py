@@ -62,7 +62,8 @@ class DeferredSite:
     # Best feasible plan that contains this site, and the criterion it loses on.
     best_alternative: tuple[str, ...] | None
     loses_on: str | None
-    explanation: str
+    # Ordered lines: literal view, then urgent-only view (urgent sites), then best plan containing the site.
+    explanation: tuple[str, ...]
 
 
 @dataclass(frozen=True)
@@ -115,7 +116,7 @@ class ReplanResult:
 # --- small helpers -----------------------------------------------------------
 
 
-def _excess(weight: Decimal, time: Decimal, capacity: Decimal, time_limit: Decimal) -> tuple[LimitExcess, ...]:
+def limit_excess(weight: Decimal, time: Decimal, capacity: Decimal, time_limit: Decimal) -> tuple[LimitExcess, ...]:
     out = []
     if weight > capacity:
         out.append(LimitExcess(WEIGHT, weight, capacity, weight - capacity))
@@ -124,20 +125,12 @@ def _excess(weight: Decimal, time: Decimal, capacity: Decimal, time_limit: Decim
     return tuple(out)
 
 
-def _describe(items: Iterable[LimitExcess]) -> str:
-    return " and ".join(
-        f"{fmt(e.needed)} {UNITS[e.limit]} but only {fmt(e.allowed)} {UNITS[e.limit]} is available "
-        f"(+{fmt(e.excess)} {UNITS[e.limit]})"
+def exceeds_text(items: Iterable[LimitExcess]) -> str:
+    """'weight 65 > 50 kg (+15 kg) / time 40 > 30 min (+10 min)'."""
+    return " / ".join(
+        f"{e.limit} {fmt(e.needed)} > {fmt(e.allowed)} {UNITS[e.limit]} (+{fmt(e.excess)} {UNITS[e.limit]})"
         for e in items
     )
-
-
-def _blocks(items: Sequence[LimitExcess]) -> str:
-    """'the weight limit blocks it' / 'the weight and time limits block it'."""
-    names = [e.limit for e in items]
-    if len(names) > 1:
-        return f"the {' and '.join(names)} limits block it"
-    return f"the {names[0]} limit blocks it"
 
 
 def _join(ids: Sequence[str]) -> str:
@@ -223,16 +216,16 @@ def _deferred(
     best_with: dict[str, Key] | None,
 ) -> DeferredSite:
     plan_w, plan_t, _ = _totals(chosen)
-    alone = _excess(site.load_kg, site.round_trip_min, capacity, time_limit)
+    alone = limit_excess(site.load_kg, site.round_trip_min, capacity, time_limit)
 
     if_added = tuple(sorted([s.id for s in chosen] + [site.id]))
-    exceeds_if_added = _excess(plan_w + site.load_kg, plan_t + site.round_trip_min, capacity, time_limit)
+    exceeds_if_added = limit_excess(plan_w + site.load_kg, plan_t + site.round_trip_min, capacity, time_limit)
 
     if site.urgent:
         core = [s for s in chosen if s.urgent] + [site]
         core_w, core_t, _ = _totals(core)
         blocking_check = tuple(sorted(s.id for s in core))
-        blocking_excess = _excess(core_w, core_t, capacity, time_limit)
+        blocking_excess = limit_excess(core_w, core_t, capacity, time_limit)
     else:
         blocking_check, blocking_excess = if_added, exceeds_if_added
 
@@ -240,39 +233,43 @@ def _deferred(
     best_alternative = alternative[3] if alternative is not None else None
     loses_on = _loses_on(alternative, plan_key) if alternative is not None else None
 
-    status = (
-        f"urgent ({fmt(site.fill_pct)} % ≥ 85 %)" if site.urgent else f"not urgent ({fmt(site.fill_pct)} % < 85 %)"
-    )
+    # Explanation lines, in the order the dispatcher reads them:
+    # 1) literal view: what adding the site to the current plan would exceed;
+    # 2) urgent-only view (urgent sites): the plan's urgent sites + this site;
+    # 3) the best plan that contains the site and the criterion it loses on.
+    status = f"urgent, {fmt(site.fill_pct)} % ≥ 85 %" if site.urgent else f"not urgent, {fmt(site.fill_pct)} % < 85 %"
+    lines: list[str] = []
     if alone:
-        explanation = (
-            f"{site.id} is {status}. It cannot be served under these limits: on its own it needs "
-            f"{_describe(alone)}."
+        lines.append(
+            f"{site.id} ({status}) cannot be served under these limits: on its own it would exceed: "
+            f"{exceeds_text(alone)}."
         )
     else:
-        parts = [f"{site.id} is {status}."]
-        chosen_ids = tuple(s.id for s in chosen)
+        plan_ids = tuple(s.id for s in chosen)
         if exceeds_if_added:
-            parts.append(
-                f"Adding it to {_join(chosen_ids)} needs {_describe(exceeds_if_added)}, "
-                f"so {_blocks(exceeds_if_added)}."
+            lines.append(
+                f"{site.id} ({status}): adding {site.id} to the current plan {_join(plan_ids)} would exceed: "
+                f"{exceeds_text(exceeds_if_added)}."
             )
         else:
-            parts.append(f"Adding it to {_join(chosen_ids)} would still fit both limits.")
-        if site.urgent and blocking_check != if_added:
+            lines.append(
+                f"{site.id} ({status}): adding {site.id} to the current plan {_join(plan_ids)} would still fit both limits."
+            )
+        if site.urgent:
             if blocking_excess:
-                parts.append(
-                    f"Dropping the non-urgent sites does not help: {_join(blocking_check)} needs "
-                    f"{_describe(blocking_excess)}, so {_blocks(blocking_excess)}."
+                lines.append(
+                    f"Even with only the urgent sites of the plan, {_join(blocking_check)} exceeds: "
+                    f"{exceeds_text(blocking_excess)}."
                 )
             else:
-                parts.append(f"Keeping only the urgent sites, {_join(blocking_check)} would fit both limits.")
+                lines.append(f"With only the urgent sites of the plan, {_join(blocking_check)} would fit both limits.")
         if alternative is not None:
-            parts.append(
-                f"Best plan that includes {site.id}: {_join(alternative[3])} "
-                f"({-alternative[0]} urgent, {fmt(-alternative[1])} kg, {fmt(alternative[2])} min), "
-                f"which loses on {loses_on}."
+            lines.append(
+                f"Best plan containing {site.id}: {_join(alternative[3])} "
+                f"({-alternative[0]} urgent, {fmt(-alternative[1])} kg, {fmt(alternative[2])} min) — "
+                f"loses on {loses_on}."
             )
-        explanation = " ".join(parts)
+    explanation = tuple(lines)
 
     return DeferredSite(
         id=site.id,
@@ -294,7 +291,7 @@ def _empty_reason(sites: list[Site], capacity: Decimal, time_limit: Decimal, no_
         return no_sites
     details = []
     for s in sites:
-        alone = _excess(s.load_kg, s.round_trip_min, capacity, time_limit)
+        alone = limit_excess(s.load_kg, s.round_trip_min, capacity, time_limit)
         if alone:
             details.append(
                 f"{s.id}: " + ", ".join(f"{fmt(e.needed)} {UNITS[e.limit]} > {fmt(e.allowed)} {UNITS[e.limit]}" for e in alone)
@@ -403,7 +400,7 @@ def replan(sites: Iterable[Site], limits: Limits, serviced: Sequence[Site]) -> R
     spent_w, spent_t, spent_u = _totals(serviced)
     capacity, time_limit = limits.capacity_kg, limits.time_limit_min
 
-    excess = _excess(spent_w, spent_t, capacity, time_limit)
+    excess = limit_excess(spent_w, spent_t, capacity, time_limit)
     left = Limits(capacity_kg=max(ZERO, capacity - spent_w), time_limit_min=max(ZERO, time_limit - spent_t))
 
     if excess:
