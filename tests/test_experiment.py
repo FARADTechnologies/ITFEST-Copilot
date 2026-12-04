@@ -1,11 +1,11 @@
 """Comparative experiment (checkpoint 03): shift files, the independent reference and
 the expected results our coach computed by hand.
 
-One disagreement with the coach is kept visible on purpose: with our R3 definition
-(first completed trip taken from the R1 plan C) mode B is optimal in 5 of 12 runs;
-the coach's 4 of 12 comes out when the trip is taken from the R2 plan C instead
-(test_r3_from_the_r2_plan_c_gives_the_coachs_count_for_b). The team decides which
-definition to submit; both are tested.
+One difference from the coach is kept visible on purpose. The team chose (Captain,
+Dec 4) to take R3's completed trip from the original (R1) plan C, because the vehicles
+leave the depot with that plan; mode B is then optimal in 5 of 12 runs. The coach's
+4 of 12 comes out when the trip is taken from the R2 plan C instead
+(test_r3_from_the_r2_plan_c_gives_the_coachs_count_for_b).
 """
 import ast
 import csv
@@ -182,6 +182,28 @@ def test_s3_exact_fill(experiment):
     assert get(rows, "S3", "R1", "B").check.weight == 70
 
 
+def test_s1_loss_depends_on_v2s_tie_and_s3_loss_does_not():
+    _, s1 = ref.load_state(EXP / "shifts" / "S1.json")
+    no_v1 = ref.RefVehicle("none", Fraction(0), Fraction(0))
+    v2_alone = ref.best(ref.State(sites=s1.sites, vehicles=(no_v1, s1.vehicles[1])))
+    assert sorted(p[1] for p in v2_alone.plans) == [("A", "B"), ("C", "D")]  # tie: 2 urgent, 45 kg, 20 min each
+
+    _, s3 = ref.load_state(EXP / "shifts" / "S3.json")
+    v2_alone = ref.best(ref.State(sites=s3.sites, vehicles=(no_v1, s3.vehicles[1])))
+    assert v2_alone.plans == (((), ("A", "B", "E")),)  # unique best run, no tie-break involved
+    assert (v2_alone.urgent, v2_alone.weight) == (2, 50)
+
+
+def test_s3_sequential_never_collects_c_in_any_run(experiment):
+    _, rows, _ = experiment
+    for run in ("R1", "R2", "R3"):
+        b, c = get(rows, "S3", run, "B"), get(rows, "S3", run, "C")
+        served_b = set(b.check.runs[0] + b.check.runs[1])
+        assert "C" not in served_b and "C" in set(c.check.runs[0] + c.check.runs[1])
+        assert (b.check.weight, c.check.weight) == (70, 90)
+        assert b.check.urgent == c.check.urgent == 3
+
+
 def test_s4_unservable_sites(experiment):
     _, rows, refs = experiment
     c = get(rows, "S4", "R1", "C")
@@ -220,4 +242,7 @@ def test_command_writes_csv_and_report(tmp_path):
     report = (tmp_path / "REPORT.md").read_text(encoding="utf-8")
     assert "**12/12**" in report and "**7/12**" in report and "**5/12**" in report
     assert "The site that made the difference is **A**" in report
+    assert "**This loss depends on the tie-break.**" in report
+    assert "### S3: weight lost with no tie involved" in report and "**C (30 kg)** is never collected" in report
+    assert "original (R1) plan C" in report and "Optimal runs with the R2 definition: A 7/12, B 4/12, C 12/12." in report
     assert Fraction(rows[0]["weight_kg"]) == 60

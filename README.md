@@ -199,10 +199,17 @@ python -m pytest tests/test_experiment.py -v
 | A · ID order | 7/12 | 0 | 0 |
 | B · sequential | 5/12 | 0 | 0 |
 
-In S1, V2 planned on its own takes A+B (tied with C+D, 2 urgent, 45 kg). Site A is the only
-urgent site that fits V1's 15 kg, so V1 is left with non-urgent E+F: 2 urgent sites instead of
-3 (C and D unserved). The joint plan gives A to V1 and C+D to V2. With R3 taken from the R2
-plan C, B drops to 4/12 (S2-R3).
+- **S1, an urgent site lost through a tie:** V2 planned on its own takes A+B, tied with C+D
+  (2 urgent, 45 kg, 20 min each) and picked by the alphabetical rule. Site A is the only
+  urgent site that fits V1's 15 kg, so V1 is left with non-urgent E+F: 2 urgent sites instead
+  of 3. Had V2 picked C+D, the result would have matched the joint plan.
+- **S3, the robust example (no tie):** V2's unique best run on its own is A+B+E (50 kg), which
+  uses up the pair that fills V1 exactly in the joint plan; V1 then fits only D, and C (30 kg)
+  is never collected: 70 kg instead of 90 kg in all three runs.
+- **R3 definition (team decision):** the trip comes from the original (R1) plan C, because
+  the vehicles leave the depot with that plan, as in the case's breakdown test. Our coach's
+  independent calculation gave B 4/12, which is what the other reading (trip from the R2
+  plan C, S2-R3 changes) produces; `--r3-plan R2` reruns it.
 
 To repeat one row by hand, for example S1-R3:
 `python -m experiment.reference experiment/shifts/S1.json --v2-time-delta -5 --completed V1:A`.

@@ -357,6 +357,20 @@ def _loss_line(row: Row, joint: Row) -> str:
     return f"{', '.join(parts)}" + (f" ({'; '.join(sites)})" if sites else "")
 
 
+_NO_VEHICLE = ref.RefVehicle("none", Fraction(0), Fraction(0))
+
+
+def _alone(state: ref.State, vehicle: int, exclude: Sequence[str] = ()) -> ref.Reference:
+    """The reference for one vehicle planned on its own over the sites not in `exclude`."""
+    sites = tuple(x for x in state.sites if x.id not in set(exclude))
+    vehicles = (state.vehicles[0], _NO_VEHICLE) if vehicle == 0 else (_NO_VEHICLE, state.vehicles[1])
+    return ref.best(ref.State(sites=sites, vehicles=vehicles))
+
+
+def _load(by_id: dict, ids: Sequence[str]) -> str:
+    return n(sum((by_id[s].load_kg for s in ids), Decimal(0)))
+
+
 def _s1_discussion(shifts: Sequence[Shift], rows: Sequence[Row]) -> list[str]:
     sh = next((s for s in shifts if s.id == "S1"), None)
     if sh is None:
@@ -364,7 +378,7 @@ def _s1_discussion(shifts: Sequence[Shift], rows: Sequence[Row]) -> list[str]:
     get = {(r.state.run, r.mode): r for r in rows if r.state.shift == "S1"}
     b, c = get[("R1", "B")], get[("R1", "C")]
     if b.check.urgent >= c.check.urgent:
-        return ["## Discussion: S1", "", "In this version of S1 the sequential plan does not lose an urgent site.", ""]
+        return ["### S1", "", "In this version of S1 the sequential plan does not lose an urgent site.", ""]
     st = sh.states[0]
     v1, v2 = st.vehicles
     by_id = {s.id: s for s in st.sites}
@@ -374,12 +388,12 @@ def _s1_discussion(shifts: Sequence[Shift], rows: Sequence[Row]) -> list[str]:
     taken = [s for s in b_v2 if s in fits_v1 and s in c_v1]
     lost = sorted(set(_urgent_ids([by_id[s] for s in c_v1 + c_v2])) - set(b_v1 + b_v2))
     gained = sorted(set(_urgent_ids([by_id[s] for s in b_v1 + b_v2])) - set(c_v1 + c_v2))
-    v2_alone = ref.best(ref.State(sites=st.ref_state.sites, vehicles=(ref.RefVehicle("none", Fraction(0), Fraction(0)), st.ref_state.vehicles[1])))
+    v2_alone = _alone(st.ref_state, 1)
     alone = " and ".join(sorted(joined(p[1]) for p in v2_alone.plans))
     same_weight = b.check.weight == c.check.weight
     weight_note = "at the same weight" if same_weight else f"and {n(b.check.weight - c.check.weight)} kg"
     lines = [
-        "## Discussion: S1, where separate planning loses an urgent site",
+        "### S1: an urgent site lost through a tie in V2's own plan",
         "",
         f"- **Joint plan (C):** V1 {joined(c_v1)} ({n(sum(by_id[s].load_kg for s in c_v1))}/{fmt(v1.capacity_kg)} kg), "
         f"V2 {joined(c_v2)} ({n(sum(by_id[s].load_kg for s in c_v2))}/{fmt(v2.capacity_kg)} kg): "
@@ -400,10 +414,26 @@ def _s1_discussion(shifts: Sequence[Shift], rows: Sequence[Row]) -> list[str]:
         "",
     ]
     if len(v2_alone.plans) > 1:
+        outcomes, matches = [], False
+        for plan in sorted(v2_alone.plans, key=lambda p: p[1]):
+            v1_rest = _alone(st.ref_state, 0, plan[1])
+            v1_run = joined(v1_rest.plans[0][0]) if v1_rest.plans and v1_rest.plans[0][0] else "nothing"
+            outcomes.append(
+                f"V2 {joined(plan[1])} leaves V1 {v1_run}: {v2_alone.urgent + v1_rest.urgent} urgent, "
+                f"{n(v2_alone.weight + v1_rest.weight)} kg"
+            )
+            if plan[1] != tuple(b_v2) and (v2_alone.urgent + v1_rest.urgent, v2_alone.weight + v1_rest.weight) == (
+                c.check.urgent, c.check.weight
+            ):
+                matches = True
         lines += [
-            "A tie between two equally good V2 runs is enough: sequential planning has no way to prefer the run that "
-            "leaves V1 something urgent to do. The joint search compares whole fleet plans, so it gives "
-            f"{', '.join(taken)} to V1 and {joined(c_v2)} to V2.",
+            "**This loss depends on the tie-break.** " + "; ".join(outcomes) + ". With the alphabetical rule V2 takes "
+            f"{joined(b_v2)}"
+            + ("; a rule that happened to pick the other run would have matched the joint plan. " if matches else ". ")
+            + "A tie "
+            "between two equally good V2 runs is enough, because sequential planning has no way to prefer the run "
+            "that leaves V1 something urgent to do. The joint search compares whole fleet plans, so it gives "
+            f"{', '.join(taken)} to V1 and {joined(c_v2)} to V2. S3 below shows a loss with no tie involved.",
             "",
         ]
     r1r, r2r = get[("R1", "C")].reference, get[("R2", "C")].reference
@@ -418,6 +448,67 @@ def _s1_discussion(shifts: Sequence[Shift], rows: Sequence[Row]) -> list[str]:
         f"{sh.first_trip[1]}, so V2 can no longer take it, and B is {'optimal' if r3b.optimal else 'still short'} "
         f"({r3b.check.urgent} urgent, {n(r3b.check.weight)} kg)."
     )
+    lines.append("")
+    return lines
+
+
+def _s3_discussion(shifts: Sequence[Shift], rows: Sequence[Row]) -> list[str]:
+    sh = next((s for s in shifts if s.id == "S3"), None)
+    if sh is None:
+        return []
+    get = {(r.state.run, r.mode): r for r in rows if r.state.shift == "S3"}
+    b, c = get[("R1", "B")], get[("R1", "C")]
+    if b.optimal:
+        return ["### S3", "", "In this version of S3 the sequential plan is optimal.", ""]
+    st = sh.states[0]
+    v1, v2 = st.vehicles
+    by_id = {s.id: s for s in st.sites}
+    b_v1, b_v2 = b.check.runs
+    c_v1, c_v2 = c.check.runs
+    v2_alone = _alone(st.ref_state, 1)
+    unique = len(v2_alone.plans) == 1
+    missed = sorted(set(c_v1 + c_v2) - set(b_v1 + b_v2))
+    extra = sorted(set(b_v1 + b_v2) - set(c_v1 + c_v2))
+    left = sorted(set(by_id) - set(b_v2))
+    left_load = _load(by_id, left)
+    lines = [
+        "### S3: weight lost with no tie involved (the robust example)",
+        "",
+        f"- **Joint plan (C):** V1 {joined(c_v1)} ({_load(by_id, c_v1)}/{fmt(v1.capacity_kg)} kg), "
+        f"V2 {joined(c_v2)} ({_load(by_id, c_v2)}/{fmt(v2.capacity_kg)} kg): {c.check.urgent} urgent, {n(c.check.weight)} kg. "
+        "Both vehicles are filled exactly to capacity.",
+        f"- **Sequential plan (B):** V2 plans first and takes {joined(b_v2)} ({_load(by_id, b_v2)}/{fmt(v2.capacity_kg)} kg); "
+        f"V1 gets {joined(b_v1) or 'nothing'} ({_load(by_id, b_v1)}/{fmt(v1.capacity_kg)} kg): "
+        f"{b.check.urgent} urgent, {n(b.check.weight)} kg.",
+        "",
+        f"Planned on its own, V2's best run is {' or '.join(joined(p[1]) for p in v2_alone.plans)} "
+        f"({v2_alone.urgent} urgent, {n(v2_alone.weight)} kg, {n(v2_alone.time)} min)"
+        + (" and no other V2 run ties with it, so no tie-break rule is involved. " if unique else ". ")
+        + f"It uses up {' and '.join(x for x in b_v2 if x in c_v1) or 'the sites'}, the sites that fill V1 exactly in the joint plan. "
+        f"V1 is left with {' and '.join(left)} ({left_load} kg together, more than its {fmt(v1.capacity_kg)} kg), so it "
+        f"takes {joined(b_v1)}"
+        + (" (urgent first)" if all(by_id[x].urgent for x in b_v1) else "")
+        + f" and **{', '.join(f'{x} ({fmt(by_id[x].load_kg)} kg)' for x in missed)}** is never collected"
+        + (f"; B serves {', '.join(f'{x} ({fmt(by_id[x].load_kg)} kg)' for x in extra)} instead" if extra else "")
+        + f": {n(b.check.weight)} kg vs {n(c.check.weight)} kg, the same {b.check.urgent} urgent sites.",
+        "",
+    ]
+    for i, run in ((1, "R2"), (2, "R3")):
+        rb, rc = get[(run, "B")], get[(run, "C")]
+        if rb.optimal:
+            lines.append(f"- {sh.id}-{run}: sequential planning is optimal.")
+            continue
+        state = sh.states[i]
+        done = [t.site.id for t in state.completed]
+        rb_v1, rb_v2 = rb.check.runs
+        gone = sorted(set(rc.check.runs[0] + rc.check.runs[1]) - set(rb_v1 + rb_v2))
+        new_v1 = [x for x in rb_v1 if x not in done]
+        context = f"V1 has collected {', '.join(done)}; " if done else ""
+        lines.append(
+            f"- {sh.id}-{run} ({context}V2 {limits_text(state.vehicles[1])}): V2 takes {joined(rb_v2)}, V1 adds "
+            f"{joined(new_v1) or 'nothing'}; {', '.join(f'{x} ({fmt(by_id[x].load_kg)} kg)' for x in gone) or 'no site'} "
+            f"is not collected: {n(rb.check.weight)} kg vs {n(rc.check.weight)} kg."
+        )
     lines.append("")
     return lines
 
@@ -500,6 +591,11 @@ def _sensitivity(shifts: Sequence[Shift], rows: Sequence[Row], alt_shifts: Seque
     chosen, other = shifts[0].r3_plan, alt_shifts[0].r3_plan
     lines = [
         f"## Definition check: R3 trip from the {other} plan C",
+        "",
+        "**Team decision (Captain, Dec 4):** R3 records the first trip of the **original (R1) plan C** and then lowers "
+        "V2's time limit, because the vehicles leave the depot with the original plan. Our coach's independent hand "
+        "calculation gave sequential planning 4/12 optimal runs; we traced the difference to the other reading below, "
+        "which reproduces that count exactly. Our submitted numbers use R1.",
         "",
         f"The case guide says \"after recording the first completed trip from plan C with that same reduction\". We take the "
         f"trip from the {chosen} plan C"
@@ -597,7 +693,15 @@ def build_report(
         if r.mode != "C" and not r.optimal:
             lines.append(f"- {r.state.shift}-{r.state.run} {r.mode}: {_loss_line(r, joint[(r.state.shift, r.state.run)])}.")
     lines.append("")
+    lines += [
+        "## Discussion: where separate planning performs worse",
+        "",
+        "S1 answers the case's question (an urgent site is left unserved), but only through a tie in V2's own plan. "
+        "S3 is the robust example: sequential planning loses weight with no tie involved.",
+        "",
+    ]
     lines += _s1_discussion(shifts, rows)
+    lines += _s3_discussion(shifts, rows)
     if alt_rows:
         lines += _sensitivity(shifts, rows, alt_shifts, alt_rows)
     lines += _earlier_comparisons()
