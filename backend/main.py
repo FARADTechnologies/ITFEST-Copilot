@@ -14,6 +14,11 @@ Endpoints
   POST /api/plan            {sites, limits}                    -> plan, baseline, comparison
   POST /api/replan          {sites, limits, serviced}          -> replanning after serviced sites
   POST /api/fleet/plan      {sites, vehicles, completed?}      -> joint, sequential, ID-order plans
+
+Pages
+  GET  /                    React dashboard (frontend/dist, built from frontend-react/);
+                            falls back to the plain dashboard when no build exists
+  GET  /classic             plain HTML/JS dashboard (frontend/index.html)
 """
 from __future__ import annotations
 
@@ -40,7 +45,9 @@ from .planner import compare, replan
 ROOT = Path(__file__).resolve().parents[1]
 DATA_DIR = ROOT / "data"
 FRONTEND_DIR = ROOT / "frontend"
-FRONTEND = FRONTEND_DIR / "index.html"
+CLASSIC = FRONTEND_DIR / "index.html"  # plain HTML/JS dashboard (no build step)
+DIST_DIR = FRONTEND_DIR / "dist"  # React dashboard, built by frontend-react (npm run build)
+DIST_INDEX = DIST_DIR / "index.html"
 
 app = FastAPI(
     title="Recycling Collection Planner",
@@ -141,18 +148,31 @@ async def fleet_endpoint(request: Request) -> dict[str, Any]:
 async def _no_cache_for_dashboard(request: Request, call_next):
     """Judges edit files and reload: never serve a stale dashboard from the browser cache."""
     response = await call_next(request)
-    if request.url.path == "/" or request.url.path.startswith("/assets/"):
+    path = request.url.path
+    if path in ("/", "/classic") or path.startswith("/assets/"):
         response.headers["Cache-Control"] = "no-cache"
     return response
 
 
 @app.get("/", include_in_schema=False)
 def index():
-    if FRONTEND.exists():
-        return FileResponse(FRONTEND)
-    return {"message": "Recycling Collection Planner API. Dashboard not built yet; see /docs."}
+    """The React dashboard when it has been built (frontend/dist), else the plain one."""
+    if DIST_INDEX.exists():
+        return FileResponse(DIST_INDEX)
+    return classic()
 
+
+@app.get("/classic", include_in_schema=False)
+def classic():
+    """The plain HTML/JS dashboard, always available as a fallback."""
+    if CLASSIC.exists():
+        return FileResponse(CLASSIC)
+    return {"message": "Recycling Collection Planner API. No dashboard found; see /docs."}
+
+
+# React dashboard bundle (hashed file names, so normal caching is safe).
+app.mount("/static", StaticFiles(directory=DIST_DIR / "static", check_dir=False), name="static")
 
 if FRONTEND_DIR.is_dir():
-    # Dashboard styles and script (frontend/app.css, frontend/app.js).
+    # Plain dashboard styles and script (frontend/app.css, frontend/app.js).
     app.mount("/assets", StaticFiles(directory=FRONTEND_DIR), name="assets")

@@ -24,6 +24,7 @@ no database, no paid service, no internet connection at run time.
 | What | Command |
 |---|---|
 | **Dashboard** (starts the server and opens the browser) | `python run.py` |
+| Rebuild the dashboard after editing `frontend-react/` (Node 20+; the build is committed) | `cd frontend-react`, `npm install`, `npm run build` |
 | All tests (judges' control runs and more) | `python -m pytest` |
 | Two-vehicle calculation for every shift in `data/fleet.json` | `python -m backend.fleet data/fleet.json` |
 | Only the case guide's two-vehicle shift and its breakdown | `python -m backend.fleet data/fleet.json --shift case` |
@@ -33,12 +34,28 @@ no database, no paid service, no internet connection at run time.
 
 `python run.py` serves the dashboard at http://127.0.0.1:8000 (the next free port if 8000
 is busy; `--port 9000` to choose, `--no-browser` to skip opening a window). Stop it with
-Ctrl+C.
+Ctrl+C. Running needs only Python: the React dashboard is committed already built in
+`frontend/dist`. The plain dashboard stays available at `/classic`.
 
 ## Dashboard
 
-Plain HTML, CSS and JavaScript in `frontend/` (no build step, no internet needed), served
-by the same FastAPI app. Every result comes from the API; the page never plans on its own.
+Two front ends on the same FastAPI app; neither plans on its own, every number comes from
+the API.
+
+- **`/` (v2, React)**: source in `frontend-react/` (Vite, React, TypeScript, Tailwind,
+  shadcn/ui components copied into the project, sonner, NumberFlow, Lucide icons, Inter
+  bundled so it works offline). `npm run build` writes `frontend/dist`, which is committed.
+  The design brief is in [`frontend-react/UX_PLAN.md`](frontend-react/UX_PLAN.md).
+  Each planning tab answers first ("Send the truck to A, then B."), with the urgent sites,
+  load and time, every waiting site in one line with *Why?*, and a depot map: the depot in
+  the centre, spoke length proportional to the round trip in minutes, node size to load, a
+  red ring for urgent sites. *Detailed view* (top right, remembered) brings back the full
+  density below: all explanation lines, load and time bars, formulas and the route table.
+  A fourth tab, **Case checks**, runs every expected result of the case guide and the
+  experiment summary against the API and shows expected vs actual with a Load button.
+- **`/classic` (v1)**: plain HTML, CSS and JavaScript in `frontend/` (no build step), the
+  fallback when `frontend/dist` is missing. The list below describes v1; v2 keeps every
+  item and its own extras are listed above.
 
 - **One vehicle**: pick a scenario (starting data, judges' runs J1–J4, the two baseline
   comparisons), edit sites and limits, and the plan recalculates on every valid change.
@@ -240,8 +257,9 @@ To repeat one row by hand, for example S1-R3:
     excess and gets no new sites;
   - CLI printing each vehicle's sites, load and time.
 - `backend/main.py` — FastAPI endpoints listed above; serves the dashboard at `/`.
-- `frontend/` — dispatcher dashboard (see [Dashboard](#dashboard)); `run.py` starts it.
-- `tests/` — 108 tests, including random-shift cross-checks of both planners against an
+- `frontend-react/` — dashboard v2 source; `frontend/dist` — its committed build;
+  `frontend/` — plain dashboard (`/classic`). See [Dashboard](#dashboard); `run.py` starts it.
+- `tests/` — 113 tests, including random-shift cross-checks of both planners against an
   independent brute force (400 single-vehicle and 300 two-vehicle shifts).
 
 - `experiment/` — comparative experiment: 4 shifts × 3 runs × 3 modes against an
@@ -253,5 +271,14 @@ To repeat one row by hand, for example S1-R3:
   [pytest](https://pytest.org/), [httpx](https://www.python-httpx.org/) — installed from
   `requirements.txt`.
 - [Lucide](https://lucide.dev/) icons (ISC license; includes icons from Feather, MIT),
-  copied as inline SVG paths into `frontend/app.js`.
+  copied as inline SVG paths into `frontend/app.js`; in v2 through `lucide-react` (ISC).
+- Dashboard v2 (`frontend-react/package.json`, added Dec 4 during the hackathon):
+  [React](https://react.dev/) (MIT), [Vite](https://vite.dev/) (MIT),
+  [TypeScript](https://www.typescriptlang.org/) (Apache-2.0),
+  [Tailwind CSS](https://tailwindcss.com/) (MIT), [shadcn/ui](https://ui.shadcn.com/)
+  component sources copied into `src/components/ui` (MIT) on
+  [Radix UI](https://www.radix-ui.com/) primitives (MIT), [sonner](https://sonner.emilkowal.ski/)
+  (MIT), [NumberFlow](https://number-flow.barvian.me/) (MIT),
+  [Inter](https://rsms.me/inter/) via Fontsource (SIL OFL 1.1), clsx, tailwind-merge,
+  class-variance-authority, tw-animate-css (MIT).
 - Case data: the case guide's site table and control runs (`docs/CASE_GUIDE_EN.md`).

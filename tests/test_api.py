@@ -1,7 +1,10 @@
 """FastAPI endpoints: results for valid input, field-level errors for invalid input."""
+import re
+
 import pytest
 from fastapi.testclient import TestClient
 
+from backend import main
 from backend.main import app
 
 client = TestClient(app)
@@ -100,15 +103,34 @@ def test_fleet_plan_invalid_vehicle_is_named(guide_sites_raw):
     assert r.json()["errors"][0]["field"] == "vehicles[1].time_limit_min"
 
 
-def test_dashboard_and_its_assets_are_served_from_the_api():
-    page = client.get("/")
+def test_classic_dashboard_and_its_assets_are_served_from_the_api():
+    page = client.get("/classic")
     assert page.status_code == 200
     assert "text/html" in page.headers["content-type"]
     assert "/assets/app.js" in page.text and "/assets/app.css" in page.text
+    assert page.headers["cache-control"] == "no-cache"
     for path, kind in (("/assets/app.js", "javascript"), ("/assets/app.css", "css")):
         r = client.get(path)
         assert r.status_code == 200 and kind in r.headers["content-type"]
         assert r.headers["cache-control"] == "no-cache"
+
+
+def test_root_serves_the_built_react_dashboard():
+    """frontend/dist is committed, so running the app needs only Python."""
+    assert main.DIST_INDEX.exists(), "build it: cd frontend-react && npm run build"
+    page = client.get("/")
+    assert page.status_code == 200 and "text/html" in page.headers["content-type"]
+    assert '<div id="root">' in page.text and "/assets/app.js" not in page.text
+    bundles = re.findall(r'(/static/[^"]+\.(?:js|css))"', page.text)
+    assert any(b.endswith(".js") for b in bundles) and any(b.endswith(".css") for b in bundles)
+    for path in bundles:
+        assert client.get(path).status_code == 200, path
+
+
+def test_root_falls_back_to_the_classic_dashboard_without_a_build(monkeypatch, tmp_path):
+    monkeypatch.setattr(main, "DIST_INDEX", tmp_path / "missing" / "index.html")
+    page = client.get("/")
+    assert page.status_code == 200 and "/assets/app.js" in page.text
 
 
 def test_new_row_cannot_reuse_the_id_of_a_collected_site(guide_sites_raw):
