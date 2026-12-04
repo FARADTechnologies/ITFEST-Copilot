@@ -86,7 +86,7 @@ Tick items as they are done. Section 6 lists our own documented assumptions for 
 ## 6. Our documented assumptions (put in the project description)
 1. Unloading adds no time (consistent with all expected results).
 2. Vehicle limits are validated as numbers; a 9-minute limit is valid input; zero and negative limits are rejected (as for loads and round trips).
-3. Fleet ties: the guide accepts any tied plan; we break ties deterministically (alphabetical ID lists) so runs are reproducible: vehicle 1's ID list is compared first, then vehicle 2's, and an empty list sorts first (so on a full tie a site may go to V2 while V1 stays idle).
+3. Fleet ties: the guide accepts any tied plan; we break ties deterministically so runs are reproducible. On a full tie (same urgent count, weight and total trip time) we prefer the plan that gives more sites to vehicle 1 (the lower-numbered vehicle), then the alphabetically first ID lists (vehicle 1's list, then vehicle 2's). Example: one site that fits either vehicle goes to V1; if V1 can take only one of P and Q, V1 gets P and V2 gets Q.
 4. "First completed trip from plan C" (experiment run 3) = the first site, in ID order, of vehicle 1's plan C run (vehicle 2's if vehicle 1 is empty). Documented in the experiment README.
 5. Deferred urgent site explanation shows, in this order: (a) literal — limits exceeded if the site is added to the current plan; (b) urgent-only — limits exceeded by the plan's urgent sites + this site (matches the guide's "A+C exceeds the weight limit"); (c) the best plan containing the site and the criterion it loses on.
 6. The UI keeps an operation log (input changes, serviced marks, recalculations with before/after numbers) for the pitch.

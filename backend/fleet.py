@@ -6,10 +6,11 @@ trips already completed):
 - joint      (mode C): exact search over every assignment of each remaining site to
                        skip / vehicle 1 / vehicle 2. Fleet objective, in this order:
                        most urgent sites, most weight, least total trip time (sum
-                       over both vehicles). Ties: vehicle 1's alphabetically first
-                       ID list, then vehicle 2's (an empty list sorts first). The
-                       guide accepts any tied plan; this rule only makes runs
-                       reproducible.
+                       over both vehicles). Full ties: more sites on vehicle 1
+                       (the lower-numbered vehicle is preferred), then vehicle 1's
+                       alphabetically first ID list, then vehicle 2's. The guide
+                       accepts any tied plan; this rule only makes runs
+                       reproducible and keeps vehicle 1 from idling on a tie.
 - sequential (mode B): vehicle 2 takes its best single-vehicle run first, then
                        vehicle 1 takes its best run from the sites left over.
 - id_order   (mode A): sites in ID order; each goes to the first vehicle (in
@@ -188,7 +189,9 @@ def _joint_assignment(remaining: list[Site], states: list[_VehicleState]) -> lis
         if current is not None and head > current[:3]:
             return
         lists = tuple(tuple(ids[i] for i in range(n) if assign[i] == v) for v in range(k))
-        key = head + lists
+        # Full tie on urgent / weight / time: more sites on vehicle 1 (lower-numbered vehicle
+        # first), then the alphabetically first ID lists (vehicle 1's, then vehicle 2's).
+        key = head + tuple(-len(lst) for lst in lists) + lists
         if current is None or key < current:
             best[0] = key
 
@@ -207,7 +210,7 @@ def _joint_assignment(remaining: list[Site], states: list[_VehicleState]) -> lis
         walk(i + 1, u, w, t)  # skip site i
 
     walk(0, 0, ZERO, ZERO)
-    return [list(x) for x in best[0][3:]]
+    return [list(x) for x in best[0][3 + k :]]  # key = head (3) + site counts (k) + ID lists (k)
 
 
 def _sequential_assignment(remaining: list[Site], states: list[_VehicleState]) -> list[list[str]]:

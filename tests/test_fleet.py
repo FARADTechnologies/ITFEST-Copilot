@@ -124,11 +124,19 @@ def test_sequential_allocation_serves_fewer_urgent_sites_on_own_shift():
     assert d.missed == ("G",) and d.extra == ("H",)
 
 
-def test_tie_on_all_criteria_is_broken_by_V1_id_list_first(make_sites):
+def test_full_tie_prefers_vehicle_1(make_sites):
     # One site both vehicles can carry: both plans tie on urgent, weight and total time.
-    # V1's ID list is compared first and the empty list sorts first, so V2 gets it.
+    # The lower-numbered vehicle gets it.
     p = plan_joint(make_sites(("X", 90, 10, 10)), vehicles((50, 50), (50, 50)))
-    assert runs(p)["V1"].sites == () and runs(p)["V2"].sites == ("X",)
+    assert runs(p)["V1"].sites == ("X",) and runs(p)["V2"].sites == ()
+
+
+def test_full_tie_with_equal_site_counts_uses_alphabetical_id_lists(make_sites):
+    # V1 fits one site, V2 fits both: plans with one site on V1 beat V2 taking both;
+    # between V1=P and V1=Q, the alphabetically first list (P) wins.
+    sites = make_sites(("Q", 90, 10, 5), ("P", 90, 10, 5))
+    p = plan_joint(sites, vehicles((10, 50), (20, 50)))
+    assert runs(p)["V1"].sites == ("P",) and runs(p)["V2"].sites == ("Q",)
 
 
 # --- Cross-check against an independent brute force ---------------------------
@@ -157,12 +165,16 @@ def reference_fleet(sites, vehicle_list, completed):
         if any(load[v] > caps[v] or time[v] > tlims[v] for v in (0, 1)):
             continue
         picked = [s for s, c in zip(remaining, choice) if c is not None]
+        v1 = tuple(s.id for s, c in zip(remaining, choice) if c == 0)
+        v2 = tuple(s.id for s, c in zip(remaining, choice) if c == 1)
         key = (
             -sum(1 for s in picked if s.fill_pct >= 85),
             -sum((s.load_kg for s in picked), Decimal(0)),
             sum((s.round_trip_min for s in picked), Decimal(0)),
-            tuple(s.id for s, c in zip(remaining, choice) if c == 0),
-            tuple(s.id for s, c in zip(remaining, choice) if c == 1),
+            -len(v1),  # full tie: more sites on vehicle 1 ...
+            -len(v2),
+            v1,  # ... then alphabetical ID lists
+            v2,
         )
         if best is None or key < best:
             best = key
@@ -199,7 +211,7 @@ def test_joint_plan_matches_brute_force_on_random_shifts():
         joint = plan_joint(sites, vl, completed)
         ref = reference_fleet(sites, vl, completed)
         r = runs(joint)
-        assert (r["V1"].planned, r["V2"].planned) == ref[3:], raw
+        assert (r["V1"].planned, r["V2"].planned) == ref[5:], raw
         assert new_part_key(joint, completed) == ref[:3]
 
         # Every mode: no site twice, nothing new for a blocked vehicle, limits respected otherwise,

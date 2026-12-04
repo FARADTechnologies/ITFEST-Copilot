@@ -40,8 +40,8 @@ pip install -r requirements.txt
     what the plan's urgent sites plus that site exceed, and the best plan containing it.
 - `backend/fleet.py` — two vehicles:
   - joint plan (mode C): exhaustive search over skip / V1 / V2 for every site;
-    most urgent → most weight → least total trip time; ties broken by V1's then V2's
-    alphabetical ID list;
+    most urgent → most weight → least total trip time; on a full tie the plan with
+    more sites on V1 wins, then V1's and V2's alphabetical ID lists;
   - sequential plan (mode B: V2 picks its best run first, then V1) and ID-order plan
     (mode A: each site to the first vehicle with room);
   - breakdown: completed trips stay in each vehicle's history, the rest is replanned
