@@ -115,3 +115,21 @@ Format per entry: # · time (Astana) · Challenge · Contributor · AI tool · P
     2. The S1 text read "B serves B" and listed tied runs unsorted; reworded.
     3. A stray shell command hung waiting for input; I stopped it and removed the empty file it had created.
   - Finding: S1's loss comes from a tie in V2's own plan. A+B and C+D are both 2 urgent, 45 kg, 20 min, and the alphabetical tie-break picks A+B. That takes A, the only urgent site that fits V1's 15 kg. The report says so.
+
+## 15 · Dec 4 ~17:37–17:45 · GreenTech — Recycling Collection Planner · Captain · Claude Code
+- Prompt (summary): Stage: experiment, final decisions. Keep R1: the R3 trip comes from the original plan C, then V2's limit drops, because the vehicles leave the depot with the original plan (as in the case's breakdown test and the guide's "original mode C plan" wording in the EdTech experiment). Final numbers: C 12/12, A 7/12, B 5/12. Note in REPORT.md that the coach's independent calculation gave B 4/12 under the R2 reading, and why we chose R1. Add S3 to REPORT.md as the robust example of sequential planning losing (no tie: V2 alone takes A+B+E, so C (30 kg) is never collected, 70 kg vs 90 kg), next to S1, whose loss depends on V2's alphabetical tie between A+B and C+D; say so. Update assumption 4 in docs/REQUIREMENTS.md. Commit, push, update STATE.md and the AI log, then stop.
+- AI output:
+  - REPORT.md generator: a "Discussion: where separate planning performs worse" section with two parts.
+    - S1 is the tie-dependent case: both tied V2 runs are computed. V2 A+B leaves V1 E+F (2 urgent); V2 C+D leaves V1 A (3 urgent, the same as the joint plan).
+    - S3 is the robust case: V2's unique best run, with C never collected in R1, R2 and R3, explained run by run.
+  - The R3 section states the Captain's decision and the coach's 4/12 under the R2 reading.
+  - docs/REQUIREMENTS.md §6 assumption 4 rewritten with the decision and the reason; README experiment section updated.
+  - 2 new tests; commit 69e774f, pushed.
+- Team decision: Accepted. The Captain chose R1 with the stated reason. S3 replaces S1 as the headline example of sequential planning performing worse, because S1's loss would vanish under a different V2 tie-break rule.
+- Verification:
+  - The reference's search for V2 alone: S1 has exactly two best runs, A+B and C+D; S3 has exactly one, A+B+E (2 urgent, 50 kg).
+  - S3, mode B, in all three runs: C is not served and the totals are 70 vs 90 kg with 3 urgent sites each.
+  - The report contains the tie note, the S3 section and "Optimal runs with the R2 definition: A 7/12, B 4/12, C 12/12."
+  - `python -m pytest` → 110 passed; summary unchanged: C 12/12, A 7/12, B 5/12, 0 violations, 0 duplicates.
+  - Error found and fixed: my first S3 text said the loss repeats in R3 because "recording V1's first trip does not change V2's own choice". That is wrong. In R3, V1 has already collected A, so V2 takes B+D+E instead of A+B+E, and C is lost for a different reason (V1 has only 15 kg left). The sentence was replaced by lines generated per run from the data.
+  - The "a different tie-break would have matched the joint plan" claim is now printed only when the computed alternative actually equals the joint plan.
