@@ -7,7 +7,7 @@ Win (top 3) Student League with a flawless GreenTech "Recycling Collection Plann
 - Correctness first: exhaustive search (exact) + pytest for every expected result in the guide.
 - Then explanations in UI ("why deferred", "which limit blocks", trace numbers to source rows).
 - Then experiment + docs + pitch. Polish over extra features.
-- AI log after every prompt (25% of score).
+- AI log for every prompt that sets direction, makes a decision or corrects AI output; skip trivial confirmations and slash commands (organizers, Dec 4). 25% of score.
 
 ## Team / roles
 - Captain: algorithm, backend, two-vehicle, experiment, checkpoint submission.

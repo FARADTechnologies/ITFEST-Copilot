@@ -17,7 +17,7 @@
 2. **Submission policy:** You MAY fill forms and click **"Save team draft"** autonomously. You MUST ask the Captain and get an explicit "yes" before clicking **"Submit checkpoint"**. After submit, verify the page shows "Чекпоинт сдан" + timestamp + sender name, then screenshot/report it.
 3. **Freeze:** after **Dec 5 12:00** no code, docs, slides or agent work on the submitted version. Only a launch-problem fix with jury permission, without changing features.
 4. **Pre-existing materials:** anything made before 10:30 Dec 4 must be declared at 01 (done). Libraries/data added during the hackathon go into the project brief "Sources". Never present pre-made code as hackathon work.
-5. **AI log (25% of score) — see section 5.** Every human prompt to an AI tool = one entry.
+5. **AI log (25% of score) — see section 5.** One entry per prompt that sets direction, makes a decision, or checks/corrects AI output; skip trivial confirmations and slash commands (organizers, Dec 4).
 6. Repo must stay accessible to judges. No passwords, tokens, keys, personal data in repo or logs. Educational data only. No paid services required.
 7. **Allowed AI tools:** GitHub Copilot Free, ChatGPT, v0 (Vercel), Google Gemini, Claude (claude.ai), and **Claude Code** (allowed verbally by organizers).
 8. Both members must attend the pitch (04). Each must be able to explain their own contribution.
@@ -69,11 +69,13 @@ Starting data:
 
 **Scoring:** Working 30 · AI work 25 (prompting 10, verification & fixes 10, justification 5) · Solving case 15 · Implementation quality 15 · Defense & contribution 10 · Usability 5.
 
-## 5. AI LOG PROTOCOL (do this after EVERY human prompt)
-- Applies to every prompt a human sends you (and follow-ups). Site section "AI log" fields: **Challenge · Contributor · AI tool · Prompt sent to the AI · AI output · Team decision · Verification, errors and fixes**. Then click **"Save entry"** and confirm the entry count increased.
-- At the end of each response: (a) write the entry to `memory/AI_LOG_LOCAL.md` (append, numbered, timestamped, Astana time); (b) if you have browser access to the logged-in dashboard, fill the AI log form and click "Save entry" (this is NOT a checkpoint submission, no confirmation needed); (c) if no browser access, print the 7 fields ready to paste.
+## 5. AI LOG PROTOCOL (do this after every prompt that moves the project)
+- **Purpose (organizers' clarification, Dec 4, told to the team in person):** the AI log shows how the project progressed — planning, stages, key decisions and the reasons for them. Log every prompt that sets direction, makes a decision, or checks and corrects AI output (and follow-ups of that kind). **Skip** trivial confirmations ("yes", "continue", "ok") and slash commands; when such a confirmation triggers something with consequences (for example "yes, submit" for a checkpoint), mention it inside the entry of the prompt it answers or of the next logged prompt instead of giving it its own entry. When unsure whether a prompt qualifies, log it.
+- Site section "AI log" fields: **Challenge · Contributor · AI tool · Prompt sent to the AI · AI output · Team decision · Verification, errors and fixes**. Then click **"Save entry"** and confirm the entry count increased.
+- At the end of each response to a logged prompt: (a) write the entry to `memory/AI_LOG_LOCAL.md` (append, numbered, timestamped, Astana time); (b) if you have browser access to the logged-in dashboard, fill the AI log form and click "Save entry" (this is NOT a checkpoint submission, no confirmation needed); (c) if no browser access, print the 7 fields ready to paste.
+- Make the progression readable: say in the prompt or output field which stage the step belongs to (plan, backend, two vehicles, dashboard, experiment, docs, pitch) and in "Team decision" why the team chose this direction over the alternative.
 - Content rules: honest and specific. Challenge = "GreenTech — Recycling Collection Planner". Contributor = the person who wrote the prompt (Captain or Kənan; ask if unclear). AI tool = "Claude Code". Prompt = the user's actual prompt (shorten very long ones faithfully). AI output = concise summary of what you produced. Team decision = accepted / modified / rejected + why (ask the human if unknown; default "accepted after review"). Verification = concrete input → expected → actual (e.g. pytest names + results), errors found and fixes.
-- If the human says **"don't log this"**: skip ONLY if the prompt is unrelated to hackathon work. If it is related, remind them the rules require logging every prompt and log it anyway unless they confirm it is unrelated.
+- If the human says **"don't log this"**: skip if the prompt is unrelated to hackathon work or is a trivial confirmation. If it sets direction, makes a decision or corrects AI output, remind them the log must show those steps and log it anyway unless they confirm it is unrelated.
 - Never fabricate verification results. Prefer entries where AI output was checked/corrected — that earns the "verification & fixes" points.
 
 ## 6. MEMORY PROTOCOL (survive compaction, avoid drift)
