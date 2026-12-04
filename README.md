@@ -51,6 +51,11 @@ the API.
   the centre, spoke length proportional to the round trip in minutes, node size to load, a
   red ring for urgent sites. *Detailed view* (top right, remembered) brings back the full
   density below: all explanation lines, load and time bars, formulas and the route table.
+  *Read aloud* speaks the current instruction for the driver ("Send the truck to A, then B.
+  2 urgent sites, 50 kilograms, 35 minutes.") with the browser's built-in speech synthesis
+  only: no server endpoint, no external service, and only voices installed on the device,
+  so it works offline. The sentence is built from the plan on screen
+  (`frontend-react/src/lib/speech.ts`); without an installed voice the button is hidden.
   A fourth tab, **Case checks**, runs every expected result of the case guide and the
   experiment summary against the API and shows expected vs actual with a Load button.
 - **`/classic` (v1)**: plain HTML, CSS and JavaScript in `frontend/` (no build step), the

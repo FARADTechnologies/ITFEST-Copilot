@@ -2,6 +2,7 @@ import { ArrowRightLeft, CircleCheck } from "lucide-react";
 import { useMemo } from "react";
 import { Banner, Chip, LoadBar, Panel, SiteChip, type Segment } from "@/components/bits";
 import { DepotMap, type MapSite } from "@/components/DepotMap";
+import { SpeakButton } from "@/components/SpeakButton";
 import { CollectedList, ErrorList, ExpectBox, NumberField, ScenarioSelect, Section, SitesEditor, StaleBanner } from "@/components/inputs";
 import {
   CalculatedFrom,
@@ -15,6 +16,7 @@ import {
 } from "@/components/results";
 import { Button } from "@/components/ui/button";
 import { findRow, fmt, joinIds, stripLead, UNIT } from "@/lib/model";
+import { singleSentence } from "@/lib/speech";
 import { SINGLE_SCENARIOS, singleCheck, singleScenario } from "@/lib/scenarios";
 import {
   collect,
@@ -182,7 +184,10 @@ function Hero({ v }: { v: SV }) {
   return (
     <section className="stale-dim grid overflow-hidden rounded-lg border bg-card transition-opacity lg:grid-cols-[minmax(0,1.12fr)_minmax(0,1fr)]">
       <div className="min-w-0 p-6">
-        <p className="mb-2 text-sm text-muted-foreground">{v.mode === "replan" ? "Re-planned after collected sites" : "Dispatch plan"}</p>
+        <div className="mb-2 flex min-h-8 items-center justify-between gap-3">
+          <p className="text-sm text-muted-foreground">{v.mode === "replan" ? "Re-planned after collected sites" : "Dispatch plan"}</p>
+          <SpeakButton tab="single" text={singleSentence(v)} />
+        </div>
         <Headline v={v} />
         <div className="mt-5 grid grid-cols-3 gap-2.5">
           <Stat label="Urgent collected" value={v.urgent} of={`of ${v.urgentTotal}`} />
