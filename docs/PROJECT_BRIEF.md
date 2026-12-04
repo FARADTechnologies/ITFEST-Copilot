@@ -24,6 +24,7 @@ A campus recycling coordinator sends one collection vehicle from the depot per r
 | Two vehicles | Joint plan of both runs (each site by one vehicle, never twice), breakdown handling with completed trips kept in history, per-vehicle reasons for unserved sites, and a comparison with sequential planning. |
 | Compare / Case checks | Baseline (A, B, C, D order) vs planner side by side; a live checklist of every expected result in the case guide. |
 | Operation log | Every input change, collected stop and recalculation with before → after numbers, for tracing a result back to its inputs. |
+| Presenter mode | *Present* (key P) walks through the main scenario for the pitch: each step performs the real action through the dashboard and the API, spotlights the region it is about and captions the live result. |
 
 ![One vehicle, judges' run 1 (50 kg, 35 min), simple view: inputs on the left; the answer, the three numbers, why C and D wait, the depot map and the run progress. Real screenshot of the dashboard.](img/brief-one-vehicle.png "78")
 
