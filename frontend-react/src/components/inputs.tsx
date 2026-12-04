@@ -1,6 +1,6 @@
 // Shift inputs shared by the tabs: scenario picker, limits, containers table, collected list,
 // expected-result check, field errors and the "showing last valid result" banner.
-import { Check, CircleAlert, CircleCheck, FlaskConical, Info, Lock, Plus, Undo2, X } from "lucide-react";
+import { Check, CircleAlert, CircleCheck, FlaskConical, Info, Lock, Plus, RotateCcw, Undo2, X } from "lucide-react";
 import { useRef, type ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import {
@@ -291,13 +291,14 @@ export interface StepView {
 }
 
 /** The scenario's note, its steps (J4, breakdown) and whether the result matches the guide. */
-export function ExpectBox<V>({ note, steps, check, why, view, fresh }: {
+export function ExpectBox<V>({ note, steps, check, why, view, fresh, onReload }: {
   note: string;
   steps?: StepView[];
   check: CheckDef<V> | null;
   why: string;
   view: V | null;
   fresh: boolean;
+  onReload?: () => void;
 }) {
   const next = steps?.findIndex((s) => !s.done) ?? -1;
   let state: "pass" | "fail" | "idle" = "idle";
@@ -359,7 +360,12 @@ export function ExpectBox<V>({ note, steps, check, why, view, fresh }: {
       ) : why ? (
         <div className="flex gap-2 rounded-md border px-3 py-2 text-xs text-muted-foreground">
           <Info className="mt-0.5 size-3.5 shrink-0" />
-          {why}
+          <span className="flex-1">{why}</span>
+          {onReload && (
+            <Button size="xs" variant="outline" className="shrink-0 self-start" onClick={onReload}>
+              <RotateCcw /> Reload
+            </Button>
+          )}
         </div>
       ) : null}
     </div>

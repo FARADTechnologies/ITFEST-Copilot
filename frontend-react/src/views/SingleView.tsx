@@ -75,6 +75,7 @@ export function SingleView() {
               why={why}
               view={v}
               fresh={fresh}
+              onReload={() => loadSingle(sc.id)}
             />
           </Section>
           <div className="grid grid-cols-2 gap-3">

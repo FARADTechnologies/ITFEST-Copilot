@@ -62,6 +62,7 @@ export function FleetView() {
                 why={why}
                 view={v}
                 fresh={fresh}
+                onReload={() => loadFleet(sc.id)}
               />
             )}
           </Section>

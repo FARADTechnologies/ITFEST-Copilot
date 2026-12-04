@@ -117,6 +117,7 @@ export function DepotMap({ sites, fleet = false, timeLimit }: { sites: MapSite[]
   const first = count === 4 ? -0.75 * Math.PI : -0.5 * Math.PI;
   const labelA = count >= 2 ? first + Math.PI / count : first + Math.PI / 4;
   const ringLabel = (r: number) => [C + Math.cos(labelA) * r, C + Math.sin(labelA) * r] as const;
+  const showLimit = detailed && timeLimit !== undefined && timeLimit > 0 && timeLimit <= ringMax * 1.15;
 
   const pos = (g: Geo, r = g.r) => [C + Math.cos(g.a) * r, C + Math.sin(g.a) * r] as const;
 
@@ -148,11 +149,20 @@ export function DepotMap({ sites, fleet = false, timeLimit }: { sites: MapSite[]
             </text>
           </g>
         ))}
-        {timeLimit !== undefined && timeLimit > 0 && timeLimit <= ringMax * 1.15 && detailed && (
+        {showLimit && (
           <g>
-            <circle cx={C} cy={C} r={timeLimit * k} fill="none" stroke="var(--warn)" strokeOpacity={0.7} strokeWidth={1.2} strokeDasharray="1 3" />
-            <text x={C} y={C + timeLimit * k + 13} textAnchor="middle" className="text-[10px] font-medium" fill="var(--warn)">
-              time limit {fmt(timeLimit)} min: a site beyond it never fits
+            <circle cx={C} cy={C} r={timeLimit! * k} fill="none" stroke="var(--warn)" strokeOpacity={0.8} strokeWidth={1.3} strokeDasharray="1 3" />
+            <text
+              x={C + Math.cos(labelA + Math.PI) * timeLimit! * k}
+              y={C + Math.sin(labelA + Math.PI) * timeLimit! * k + 4}
+              textAnchor="middle"
+              className="text-[10px] font-semibold"
+              fill="var(--warn)"
+              paintOrder="stroke"
+              stroke="var(--card)"
+              strokeWidth={4}
+            >
+              limit {fmt(timeLimit)} min
             </text>
           </g>
         )}
@@ -281,6 +291,12 @@ export function DepotMap({ sites, fleet = false, timeLimit }: { sites: MapSite[]
             Urgent
           </Legend>
           <span>Circle size = load</span>
+          {showLimit && (
+            <span className="inline-flex items-center gap-1.5">
+              <span className="inline-block size-2.5 rounded-full border border-dotted border-warn" />
+              Time limit: a site beyond this ring never fits
+            </span>
+          )}
         </div>
         <p>Schematic: line length = round trip from the depot, not geography.</p>
       </figcaption>

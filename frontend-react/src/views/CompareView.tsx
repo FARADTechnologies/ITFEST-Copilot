@@ -38,7 +38,7 @@ export function CompareView() {
         <div className="space-y-5">
           <Section title="Scenario">
             <ScenarioSelect id="compare-scenario" value={sc.id} options={COMPARE_SCENARIOS} onChange={(id) => loadCompare(id)} />
-            <ExpectBox note={sc.note} check={expect.check} why={expect.why} view={last?.view ?? null} fresh={!stale} />
+            <ExpectBox note={sc.note} check={expect.check} why={expect.why} view={last?.view ?? null} fresh={!stale} onReload={() => loadCompare(sc.id)} />
           </Section>
           <Section title="Vehicle limits">
             <div className="grid grid-cols-2 gap-3">
