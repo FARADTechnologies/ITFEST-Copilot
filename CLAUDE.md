@@ -101,3 +101,4 @@ README.md  run instructions, demo data, rerun experiment
 - Warn about deadlines at 12:30, 18:00, 18:45 (Dec 4) and 10:30, 11:30 (Dec 5).
 - Ask before: any "Submit checkpoint", force-push, deleting files, rewriting history.
 - Processes: never kill processes by name (no `taskkill /IM`, `Stop-Process -Name`, `pkill`, `killall`). Only stop processes you started yourself, by their PID (record the PID when you start them).
+- Authorship: by default every commit and AI-log entry is the Captain's (global git identity, Contributor: Captain). When a prompt starts with "This prompt is from Kənan", every commit made for that prompt uses `git commit --author="Kənan Paşazadə <pashazada.kanan.nasimi.2024@asoiu.edu.az>"` (push with the current credentials) and its AI-log entry says Contributor: Kənan.
