@@ -1,0 +1,8 @@
+{
+  "sites": [
+    {"id": "A", "name": "Building 1",     "material": "Paper",   "fill_pct": 90, "load_kg": 30, "round_trip_min": 15},
+    {"id": "B", "name": "Cafeteria",      "material": "Plastic", "fill_pct": 95, "load_kg": 20, "round_trip_min": 20},
+    {"id": "C", "name": "Residence hall", "material": "Glass",   "fill_pct": 88, "load_kg": 25, "round_trip_min": 15},
+    {"id": "D", "name": "Building 2",     "material": "Paper",   "fill_pct": 60, "load_kg": 10, "round_trip_min": 10}
+  ]
+}
