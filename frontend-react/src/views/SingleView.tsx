@@ -80,7 +80,7 @@ export function SingleView() {
               onReload={() => loadSingle(sc.id)}
             />
           </Section>
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-2 gap-3" data-tour="limits">
             <NumberField label="Truck capacity" unit="kg" path="limits.capacity_kg" value={st.limits.capacity_kg} errors={rt.errors} onChange={(x) => setLimit("single", "capacity_kg", x)} big />
             <NumberField label="Time available" unit="min" path="limits.time_limit_min" value={st.limits.time_limit_min} errors={rt.errors} onChange={(x) => setLimit("single", "time_limit_min", x)} big />
           </div>
@@ -188,8 +188,10 @@ function Hero({ v }: { v: SV }) {
           <p className="text-sm text-muted-foreground">{v.mode === "replan" ? "Re-planned after collected sites" : "Dispatch plan"}</p>
           <SpeakButton tab="single" text={singleSentence(v)} />
         </div>
-        <Headline v={v} />
-        <div className="mt-5 grid grid-cols-3 gap-2.5">
+        <div data-tour="headline">
+          <Headline v={v} />
+        </div>
+        <div className="mt-5 grid grid-cols-3 gap-2.5" data-tour="numbers">
           <Stat label="Urgent collected" value={v.urgent} of={`of ${v.urgentTotal}`} />
           <Stat label="Load" value={v.weight} of={`/ ${fmt(v.limits.kg)} kg`} over={v.weight > v.limits.kg}>
             <LoadBar thin limit={v.limits.kg} segments={runSegments(v, "load_kg")} unit="kg" />
@@ -217,7 +219,7 @@ function Hero({ v }: { v: SV }) {
           )}
         </div>
       </div>
-      <div className="min-w-0 border-t p-5 lg:border-t-0 lg:border-l">
+      <div className="min-w-0 border-t p-5 lg:border-t-0 lg:border-l" data-tour="map">
         <div className="mb-1 flex items-baseline justify-between text-sm">
           <span className="font-semibold">Depot map</span>
           <span className="text-xs text-muted-foreground">line length = round trip</span>
@@ -232,7 +234,7 @@ function WaitingRow({ d, v, detailed }: { d: Deferred; v: SV; detailed: boolean 
   const site = v.byId[d.id];
   const lines = explanationLines(d.explanation, d.id);
   return (
-    <li className="py-2.5">
+    <li className="py-2.5" data-tour={`wait-${d.id}`}>
       <div className="flex items-center gap-3">
         <SiteChip id={d.id} kind={d.urgent ? "miss" : "wait"} />
         <p className="min-w-0 flex-1 text-sm">
@@ -277,7 +279,7 @@ function Progress({ v }: { v: SV }) {
     };
   });
   return (
-    <Panel title="Run progress" meta="Mark a stop when the truck has collected it; the rest is re-planned" className="stale-dim">
+    <Panel title="Run progress" meta="Mark a stop when the truck has collected it; the rest is re-planned" className="stale-dim" tour="progress">
       <div className="space-y-3">
         {v.blocked && (
           <Banner tone="error">

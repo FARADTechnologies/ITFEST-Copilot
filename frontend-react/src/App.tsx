@@ -1,5 +1,6 @@
 import { RotateCcw } from "lucide-react";
 import { useEffect } from "react";
+import { PresentButton, Presenter } from "@/components/Presenter";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { Toaster } from "@/components/ui/sonner";
@@ -99,6 +100,7 @@ export default function App() {
           </nav>
           <div className="ml-auto flex items-center gap-4">
             <Connection />
+            <PresentButton />
             <label className="flex items-center gap-2 text-sm">
               <Switch checked={detailed} onCheckedChange={setDetailed} aria-label="Detailed view" />
               Detailed view
@@ -125,6 +127,7 @@ export default function App() {
         </a>
       </footer>
       <Toaster position="bottom-right" closeButton duration={3500} />
+      <Presenter />
     </TooltipProvider>
   );
 }

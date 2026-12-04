@@ -56,6 +56,14 @@ the API.
   only: no server endpoint, no external service, and only voices installed on the device,
   so it works offline. The sentence is built from the plan on screen
   (`frontend-react/src/lib/speech.ts`); without an installed voice the button is hidden.
+  **Present** (header button or key `P`) starts a guided tour of the main scenario for the pitch
+  and the backup video: → / Space / PageDown next step, ← / PageUp back, Esc exit, so any
+  presentation clicker works. Each of the 11 steps performs the real action through the normal
+  dashboard state and API (judges' run 1, the three numbers, the map, *Why?* on C, time limit
+  30 min, A collected, weight limit 25 kg, the two-vehicle test shift, the breakdown, joint vs
+  sequential on our own example, Case checks), dims everything except the region it is about
+  and shows a caption computed from the live result. ← restores the inputs of the previous
+  step and recalculates them; Esc leaves the dashboard as the tour left it.
   A fourth tab, **Case checks**, runs every expected result of the case guide and the
   experiment summary against the API and shows expected vs actual with a Load button.
 - **`/classic` (v1)**: plain HTML, CSS and JavaScript in `frontend/` (no build step), the

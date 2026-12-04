@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { clock, fmt } from "@/lib/model";
+import { unpinWhy, usePresenter } from "@/lib/presenter";
 import { clearLog, setHover, useStore, type LogEntry, type Summary } from "@/lib/store";
 import type { CalcTab } from "@/lib/types";
 import { cn } from "@/lib/utils";
@@ -76,14 +77,27 @@ export function Stat({ label, value, of, unit, children, over = false, className
 
 /** "Why?" — the planner's own explanation lines, labelled. */
 export function WhyButton({ id, lines, title }: { id: string; lines: { label: string; text: string; tone?: "alt" }[]; title: string }) {
+  const [open, setOpen] = useState(false);
+  const pinned = usePresenter((p) => p.active && p.why === id); // presenter mode opens it
   return (
-    <Popover>
+    <Popover
+      open={open || pinned}
+      onOpenChange={(o) => {
+        setOpen(o);
+        if (!o && pinned) unpinWhy();
+      }}
+    >
       <PopoverTrigger asChild>
         <Button variant="outline" size="xs" className="shrink-0" aria-label={`Why is ${id} not in the plan?`}>
           <CircleHelp /> Why?
         </Button>
       </PopoverTrigger>
-      <PopoverContent align="end" className="w-[min(92vw,26rem)] p-0">
+      <PopoverContent
+        align="end"
+        className="w-[min(92vw,26rem)] p-0"
+        data-tour="why-popover"
+        onOpenAutoFocus={pinned ? (e) => e.preventDefault() : undefined}
+      >
         <div className="border-b px-4 py-2.5 text-sm font-semibold">{title}</div>
         <dl className="space-y-2.5 px-4 py-3 text-sm">
           {lines.map((l) => (
@@ -111,7 +125,8 @@ export function Details({ title, summary, children, defaultOpen = false, id }: {
 }) {
   const detailed = useStore((s) => s.detailed);
   const [open, setOpen] = useState<boolean | null>(null);
-  const isOpen = open ?? (defaultOpen || detailed);
+  const pinned = usePresenter((p) => p.active && !!id && p.expand === id); // presenter mode opens it
+  const isOpen = pinned || (open ?? (defaultOpen || detailed));
   return (
     <Collapsible open={isOpen} onOpenChange={setOpen} className="rounded-lg border bg-card" id={id}>
       <CollapsibleTrigger asChild>

@@ -42,16 +42,17 @@ export function SiteChip({ id, kind = "plain", urgent = false, size = "md", clas
   );
 }
 
-export function Panel({ title, meta, actions, children, className, bodyClass }: {
+export function Panel({ title, meta, actions, children, className, bodyClass, tour }: {
   title?: ReactNode;
   meta?: ReactNode;
   actions?: ReactNode;
   children: ReactNode;
   className?: string;
   bodyClass?: string;
+  tour?: string; // target name for presenter mode
 }) {
   return (
-    <section className={cn("rounded-lg border bg-card", className)}>
+    <section className={cn("rounded-lg border bg-card", className)} data-tour={tour}>
       {(title || actions) && (
         <header className="flex flex-wrap items-baseline gap-x-3 gap-y-1 px-5 pt-4">
           {title && <h2 className="text-[15px] font-semibold tracking-[-0.01em]">{title}</h2>}

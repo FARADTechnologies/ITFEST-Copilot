@@ -305,6 +305,13 @@ export interface Cause {
 }
 
 const snaps: Partial<Record<CalcTab, { snap: Snapshot; summary: Summary | null }>> = {};
+let quiet = false; // presenter mode: the caption explains each change, so no toasts
+
+/** Presenter mode turns toasts off while the guided tour runs. */
+export function setQuiet(q: boolean) {
+  quiet = q;
+  if (q) toast.dismiss();
+}
 const tokens: Record<CalcTab, number> = { single: 0, fleet: 0, compare: 0 };
 const timers: Partial<Record<CalcTab, ReturnType<typeof setTimeout>>> = {};
 const errSig: Partial<Record<CalcTab, string>> = {};
@@ -395,6 +402,7 @@ export async function recalc(tab: CalcTab, cause: Cause | null = null) {
   } else title = `${changes.length} input changes`;
   addLog({ tab, kind: cause ? cause.kind : "input", title, details, before, after });
 
+  if (quiet) return;
   if (cause?.toast) {
     toast.success(cause.toast, cause.undo ? { action: { label: "Undo", onClick: cause.undo } } : undefined);
   } else if (before && before.plan !== after.plan) {
@@ -550,6 +558,26 @@ export async function resetAll() {
 }
 
 export const setTab = (tab: TabId) => set({ tab });
+
+/** The inputs of every tab and the open tab, so presenter mode can step back. */
+export interface InputsSnapshot {
+  tab: TabId;
+  single: SingleState;
+  fleet: FleetState;
+  compare: CompareState;
+}
+
+export function inputsSnapshot(): InputsSnapshot {
+  return { tab: state.tab, single: state.single, fleet: state.fleet, compare: state.compare };
+}
+
+/** Put the inputs back and recalculate them through the API; one log line for the open tab. */
+export function restoreInputs(snap: InputsSnapshot, title: string) {
+  set({ tab: snap.tab, single: snap.single, fleet: snap.fleet, compare: snap.compare });
+  for (const t of ["single", "fleet", "compare"] as const) {
+    void recalc(t, t === snap.tab ? { kind: "scenario", title } : { kind: "scenario", silent: true });
+  }
+}
 export const setDetailed = (detailed: boolean) => set({ detailed });
 export const setHover = (hover: string | null) => {
   if (state.hover !== hover) set({ hover });

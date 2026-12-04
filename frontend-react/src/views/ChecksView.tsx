@@ -27,7 +27,7 @@ export function ChecksView() {
 
   return (
     <div className="space-y-4">
-      <section className="flex flex-wrap items-start gap-x-6 gap-y-3 rounded-lg border bg-card px-5 py-4">
+      <section className="flex flex-wrap items-start gap-x-6 gap-y-3 rounded-lg border bg-card px-5 py-4" data-tour="checks-summary">
         <div className="flex min-w-0 flex-1 gap-3">
           {ran && !failed ? (
             <CircleCheck className="mt-1 size-5 shrink-0 text-run-strong" />

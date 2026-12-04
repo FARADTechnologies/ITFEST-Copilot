@@ -69,7 +69,7 @@ export function FleetView() {
             )}
           </Section>
           <Section title="Vehicles" aside={<span className="text-xs text-muted-foreground">both leave the depot together</span>}>
-            <div className="space-y-2.5">
+            <div className="space-y-2.5" data-tour="vehicles">
               {st.vehicles.map((veh, i) => (
                 <div key={i} className="grid grid-cols-[52px_1fr_1fr] items-end gap-2">
                   <div className="pb-2">
@@ -183,12 +183,12 @@ function Hero({ v }: { v: FV }) {
           <p className="text-sm text-muted-foreground">{v.completed.length ? "Re-planned after collected sites" : "Joint dispatch plan"}</p>
           <SpeakButton tab="fleet" text={fleetSentence(v)} />
         </div>
-        <div className="space-y-2.5">
+        <div className="space-y-2.5" data-tour="headline">
           {v.joint.runs.map((r, i) => (
             <VehicleLine key={r.vehicle} run={r} index={i} v={v} />
           ))}
         </div>
-        <div className="mt-5 grid grid-cols-2 gap-2.5">
+        <div className="mt-5 grid grid-cols-2 gap-2.5" data-tour="numbers">
           <Stat label="Urgent collected" value={v.urgent} of={`of ${v.urgentTotal}`} />
           <Stat label="Weight" value={v.weight} of={`/ ${fmt(capacity)} kg`} />
           <Stat label="Total trip time" value={v.time} unit="min" />
@@ -228,7 +228,7 @@ function Hero({ v }: { v: FV }) {
           )}
         </div>
       </div>
-      <div className="min-w-0 border-t p-5 lg:border-t-0 lg:border-l">
+      <div className="min-w-0 border-t p-5 lg:border-t-0 lg:border-l" data-tour="map">
         <div className="mb-1 flex items-baseline justify-between text-sm">
           <span className="font-semibold">Depot map</span>
           <span className="text-xs text-muted-foreground">line length = round trip</span>
@@ -243,7 +243,7 @@ function Progress({ v }: { v: FV }) {
   const st = useStore((s) => s.fleet);
   const rt = useStore((s) => s.rt.fleet);
   return (
-    <Panel title="Run progress" meta="Mark a stop when that vehicle has collected it; both runs are re-planned">
+    <Panel title="Run progress" meta="Mark a stop when that vehicle has collected it; both runs are re-planned" tour="progress">
       <div className="space-y-3">
         {v.joint.runs.map((r, i) => {
           const stops = r.sites.map((id) => {
