@@ -8,20 +8,119 @@ vehicles planned jointly) and explains why every other site was left out.
 
 ## Setup
 
+Python 3 (developed and tested on 3.13). Run from the repository root:
+
 ```
 python -m venv .venv
 .venv\Scripts\activate          # Windows; on macOS/Linux: source .venv/bin/activate
 pip install -r requirements.txt
 ```
 
+`requirements.txt` installs FastAPI, uvicorn, pytest and httpx. Nothing else is needed:
+no database, no paid service, no internet connection at run time.
+
 ## Run
 
 | What | Command |
 |---|---|
-| Tests (judges' control runs and more) | `python -m pytest` |
+| All tests (judges' control runs and more) | `python -m pytest` |
 | Two-vehicle calculation for every shift in `data/fleet.json` | `python -m backend.fleet data/fleet.json` |
-| Only the case guide's shift and its breakdown | `python -m backend.fleet data/fleet.json --shift case` |
-| API server (interactive docs at http://127.0.0.1:8000/docs) | `uvicorn backend.main:app --reload` |
+| Only the case guide's two-vehicle shift and its breakdown | `python -m backend.fleet data/fleet.json --shift case` |
+| API server | `uvicorn backend.main:app --reload` |
+
+With the server running, open http://127.0.0.1:8000/docs: every endpoint can be tried
+there with "Try it out". `GET /api/defaults` returns the demo data from `data/`, ready to
+paste into a request body.
+
+| Endpoint | Body | Returns |
+|---|---|---|
+| `POST /api/plan` | `{"sites": [...], "limits": {"capacity_kg": 50, "time_limit_min": 35}}` | exact plan, greedy baseline, comparison, deferred sites with explanations |
+| `POST /api/replan` | `{"sites": [...], "limits": {...}, "serviced": ["A"]}` | spent load/time, remaining limits, excess, new plan for the remaining sites |
+| `POST /api/fleet/plan` | `{"sites": [...], "vehicles": [{"id": "V1", "capacity_kg": 30, "time_limit_min": 20}, {...}], "completed": [{"vehicle": "V1", "site": "A"}]}` | joint (C), sequential (B) and ID-order (A) plans, per-vehicle load and time, comparison |
+| `GET /api/defaults` | — | `data/sites.json`, `data/limits.json`, `data/fleet.json` |
+
+A site row is `{"id", "name", "material", "fill_pct", "load_kg", "round_trip_min"}`
+(`name` and `material` optional). Invalid input returns HTTP 422 with every problem and the
+field to fix, for example
+`{"errors": [{"field": "sites[2].fill_pct", "message": "Site C (row 3): fill level must be between 0 and 100 % (got 120)."}]}`.
+
+## Demo data
+
+The files in `data/` are read on every run; edit them and rerun, no code changes needed.
+
+- `data/sites.json` — the case guide's starting table:
+
+  | ID | Name | Material | Fill | Load | Round trip |
+  |---|---|---|---|---|---|
+  | A | Building 1 | Paper | 90 % | 30 kg | 15 min |
+  | B | Cafeteria | Plastic | 95 % | 20 kg | 20 min |
+  | C | Residence hall | Glass | 88 % | 25 kg | 15 min |
+  | D | Building 2 | Paper | 60 % | 10 kg | 10 min |
+
+  A site is urgent when its fill level is at least 85 %.
+- `data/limits.json` — one vehicle: 50 kg, 35 min.
+- `data/fleet.json` — two-vehicle shifts:
+  - `case` — the case guide's shift (V1 30 kg / 20 min, V2 45 kg / 35 min) with its breakdown;
+  - `own-urgent` — our shift where sequential planning serves one urgent site fewer;
+  - `own-weight` — the case sites with a smaller V1, where sequential planning collects less weight.
+
+## Judges' control runs
+
+Each control run from the case guide is an automated test:
+
+```
+python -m pytest -k control_run -v
+```
+
+| Run | Input | Expected | Test |
+|---|---|---|---|
+| 1 | 50 kg / 35 min | A+B: 2 urgent, 50 kg, 35 min; adding C exceeds both limits | `tests/test_planner.py::test_control_run_1_50kg_35min_takes_A_and_B` |
+| 2 | 50 kg / 30 min | A+D: 1 urgent, 40 kg, 25 min; A+C exceeds the weight limit | `tests/test_planner.py::test_control_run_2_50kg_30min_takes_A_and_D` |
+| 3 | time limit 9 min | no feasible trip, totals 0, previous plan cleared | `tests/test_planner.py::test_control_run_3_9min_no_feasible_trip_clears_plan` |
+| 4 | A+B at 50/35, mark A serviced, time → 30, then weight → 25 | 20 kg and 15 min remain, run A+D = 40 kg / 25 min; at 25 kg the 30 kg already loaded exceeds capacity by 5 kg, no new sites | `tests/test_replan.py::test_control_run_4_mark_A_then_cut_time_then_cut_weight` |
+
+The comparison with the simple baseline (A, B, C, D order, take the next site if both
+remaining limits allow):
+
+```
+python -m pytest tests/test_comparison.py -v
+```
+
+At 45 kg / 35 min the baseline takes A+D (1 urgent site), our planner B+C (2 urgent
+sites); at 50 kg / 35 min both pick A+B.
+
+The same runs through the API: start the server, open http://127.0.0.1:8000/docs and send
+the site table from `GET /api/defaults` to `POST /api/plan` with the limits above (run 4:
+`POST /api/replan` with `"serviced": ["A"]`).
+
+## Two vehicles: test shift and breakdown
+
+```
+python -m backend.fleet data/fleet.json --shift case
+python -m pytest tests/test_fleet.py -k "case_shift or breakdown or sequential_allocation" -v
+```
+
+- Test shift: V1 30 kg / 20 min, V2 45 kg / 35 min → **V1: A** (30 kg, 15 min),
+  **V2: B+C** (45 kg, 35 min); 3 urgent sites, 75 kg. D is not served and the output says
+  which limits it would exceed on each vehicle.
+- Breakdown: V1 has collected A (kept in its history), V2's time limit drops to 25 min →
+  **V2: C+D** (35 kg, 25 min); shift total 2 urgent sites, 65 kg. B is not served.
+- Joint vs sequential (V2 picks its best run first, then V1): `own-urgent` — sequential
+  misses urgent site G (−1 urgent, −15 kg); `own-weight` — sequential misses A (−10 kg).
+  Run `python -m backend.fleet data/fleet.json` to see all shifts, with mode A (ID order,
+  first vehicle with room) as well.
+
+Excerpt of `python -m backend.fleet data/fleet.json --shift case`:
+
+```
+C · joint plan: 3 urgent · 75 kg · 50 min total trip time
+    V1: A            load 30/30 kg · time 15/20 min
+    V2: B+C          load 45/45 kg · time 35/35 min
+--- After breakdown: V1 has collected A; V2's time limit drops to 25 min after departure ---
+C · joint plan: 2 urgent · 65 kg · 40 min total trip time
+    V1: A            load 30/30 kg · time 15/20 min (done: A)
+    V2: C+D          load 35/45 kg · time 25/25 min
+```
 
 ## What works now
 
@@ -48,16 +147,8 @@ pip install -r requirements.txt
     within the new limits; a vehicle whose new limit is below actual usage reports the
     excess and gets no new sites;
   - CLI printing each vehicle's sites, load and time.
-- `backend/main.py` — FastAPI: `POST /api/plan`, `/api/replan`, `/api/fleet/plan`,
-  `GET /api/defaults`. Invalid input returns HTTP 422 with `{"errors": [{"field", "message"}]}`.
+- `backend/main.py` — FastAPI endpoints listed above.
+- `tests/` — 91 tests, including random-shift cross-checks of both planners against an
+  independent brute force (400 single-vehicle and 300 two-vehicle shifts).
 
 In progress: dashboard (`frontend/`), comparative experiment (`experiment/`).
-
-## Data
-
-- `data/sites.json` — site table (the case guide's starting data A–D)
-- `data/limits.json` — single-vehicle limits (weight in kg, time in minutes)
-- `data/fleet.json` — two-vehicle shifts: the case guide's shift with its breakdown,
-  and our own shifts where sequential planning loses (`own-urgent`, `own-weight`)
-
-Edit these files and rerun; no code changes are needed.
