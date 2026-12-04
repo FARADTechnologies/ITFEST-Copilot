@@ -1,0 +1,19 @@
+{
+  "id": "S4",
+  "title": "Unservable sites",
+  "description": "Site B (55 kg) is heavier than either vehicle can carry and site G (45 min) takes longer than either vehicle's time limit, so neither vehicle can serve them in any plan.",
+  "vehicles": [
+    {"id": "V1", "capacity_kg": 30, "time_limit_min": 30},
+    {"id": "V2", "capacity_kg": 40, "time_limit_min": 40}
+  ],
+  "sites": [
+    {"id": "A", "fill_pct": 88, "load_kg": 20, "round_trip_min": 15},
+    {"id": "B", "fill_pct": 97, "load_kg": 55, "round_trip_min": 20},
+    {"id": "C", "fill_pct": 90, "load_kg": 15, "round_trip_min": 20},
+    {"id": "D", "fill_pct": 65, "load_kg": 10, "round_trip_min": 10},
+    {"id": "E", "fill_pct": 86, "load_kg": 20, "round_trip_min": 15},
+    {"id": "F", "fill_pct": 30, "load_kg": 5, "round_trip_min": 5},
+    {"id": "G", "fill_pct": 99, "load_kg": 10, "round_trip_min": 45},
+    {"id": "H", "fill_pct": 80, "load_kg": 25, "round_trip_min": 10}
+  ]
+}

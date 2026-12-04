@@ -1,0 +1,16 @@
+{
+  "id": "S3",
+  "title": "Exact fill",
+  "description": "The best plan fills both vehicles exactly to capacity: V1 A+B = 40 of 40 kg, V2 C+D = 50 of 50 kg.",
+  "vehicles": [
+    {"id": "V1", "capacity_kg": 40, "time_limit_min": 45},
+    {"id": "V2", "capacity_kg": 50, "time_limit_min": 50}
+  ],
+  "sites": [
+    {"id": "A", "fill_pct": 90, "load_kg": 25, "round_trip_min": 15},
+    {"id": "B", "fill_pct": 85, "load_kg": 15, "round_trip_min": 10},
+    {"id": "C", "fill_pct": 60, "load_kg": 30, "round_trip_min": 20},
+    {"id": "D", "fill_pct": 92, "load_kg": 20, "round_trip_min": 20},
+    {"id": "E", "fill_pct": 75, "load_kg": 10, "round_trip_min": 5}
+  ]
+}

@@ -1,0 +1,17 @@
+{
+  "id": "S1",
+  "title": "Weight-bound",
+  "description": "Every round trip is 10 min and both vehicles have 60 min, so only weight limits the plan. V1 carries just 15 kg: site A is the only urgent site it can take.",
+  "vehicles": [
+    {"id": "V1", "capacity_kg": 15, "time_limit_min": 60},
+    {"id": "V2", "capacity_kg": 45, "time_limit_min": 60}
+  ],
+  "sites": [
+    {"id": "A", "fill_pct": 90, "load_kg": 15, "round_trip_min": 10},
+    {"id": "B", "fill_pct": 95, "load_kg": 30, "round_trip_min": 10},
+    {"id": "C", "fill_pct": 88, "load_kg": 25, "round_trip_min": 10},
+    {"id": "D", "fill_pct": 86, "load_kg": 20, "round_trip_min": 10},
+    {"id": "E", "fill_pct": 60, "load_kg": 10, "round_trip_min": 10},
+    {"id": "F", "fill_pct": 40, "load_kg": 5, "round_trip_min": 10}
+  ]
+}

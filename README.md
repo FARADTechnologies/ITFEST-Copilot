@@ -28,6 +28,8 @@ no database, no paid service, no internet connection at run time.
 | Two-vehicle calculation for every shift in `data/fleet.json` | `python -m backend.fleet data/fleet.json` |
 | Only the case guide's two-vehicle shift and its breakdown | `python -m backend.fleet data/fleet.json --shift case` |
 | API server | `uvicorn backend.main:app --reload` |
+| Comparative experiment (rewrites `experiment/results.csv` and `REPORT.md`) | `python -m experiment.run_experiment` |
+| Reference result for one shift (independent brute force) | `python -m experiment.reference experiment/shifts/S1.json` |
 
 `python run.py` serves the dashboard at http://127.0.0.1:8000 (the next free port if 8000
 is busy; `--port 9000` to choose, `--no-browser` to skip opening a window). Stop it with
@@ -162,6 +164,49 @@ C · joint plan: 2 urgent · 65 kg · 40 min total trip time
     V2: C+D          load 35/45 kg · time 25/25 min
 ```
 
+## Comparative experiment
+
+When does planning the two runs separately leave an urgent site unserved? Full report:
+[`experiment/REPORT.md`](experiment/REPORT.md).
+
+```
+python -m experiment.run_experiment
+python -m pytest tests/test_experiment.py -v
+```
+
+- **Shifts** `experiment/shifts/S1.json` … `S4.json` (5–8 sites each): S1 weight-bound,
+  S2 time-bound, S3 both vehicles filled exactly to capacity, S4 two sites neither vehicle
+  can serve (B 55 kg, G 45 min). Edit a file and rerun; nothing else needs to change.
+- **Runs:** R1 original limits; R2 V2's time limit −5 min; R3 V2's time limit −5 min after
+  recording the first completed trip of plan C = the first site (ID order) of V1's run in
+  the R1 plan C, or of V2's run if V1's is empty. That site stays in the vehicle's history;
+  every mode replans the rest. `--r3-plan R2` takes the trip from the R2 plan C instead;
+  the report shows what changes.
+- **Modes** A (ID order, first vehicle with room), B (V2 optimal first, then V1) and C
+  (joint) from `backend/fleet.py`, all given the same state.
+- **Reference** `experiment/reference.py` does not import `backend/`: it enumerates skip /
+  V1 / V2 for every remaining site (3^n), checks the limits and ranks by urgent sites →
+  weight → least total time. Every mode's totals, limit violations and duplicate
+  assignments come from its independent check.
+- **Output:** `experiment/results.csv` (one row per shift × run × mode: shift, run, mode,
+  v1_sites, v2_sites, urgent, weight_kg, time_min, ref_urgent, ref_weight_kg, ref_time_min,
+  optimal, weight_gap_kg, violations, duplicates, runtime_ms), `experiment/reference_results.csv`
+  (the reference alone, with every tied optimal plan) and `experiment/REPORT.md`.
+
+| Mode | Optimal runs | Limit violations | Duplicate assignments |
+|---|---|---|---|
+| C · joint | 12/12 | 0 | 0 |
+| A · ID order | 7/12 | 0 | 0 |
+| B · sequential | 5/12 | 0 | 0 |
+
+In S1, V2 planned on its own takes A+B (tied with C+D, 2 urgent, 45 kg). Site A is the only
+urgent site that fits V1's 15 kg, so V1 is left with non-urgent E+F: 2 urgent sites instead of
+3 (C and D unserved). The joint plan gives A to V1 and C+D to V2. With R3 taken from the R2
+plan C, B drops to 4/12 (S2-R3).
+
+To repeat one row by hand, for example S1-R3:
+`python -m experiment.reference experiment/shifts/S1.json --v2-time-delta -5 --completed V1:A`.
+
 ## What works now
 
 - `backend/models.py` — validates the inputs. Rejects duplicate IDs, fill levels
@@ -189,10 +234,11 @@ C · joint plan: 2 urgent · 65 kg · 40 min total trip time
   - CLI printing each vehicle's sites, load and time.
 - `backend/main.py` — FastAPI endpoints listed above; serves the dashboard at `/`.
 - `frontend/` — dispatcher dashboard (see [Dashboard](#dashboard)); `run.py` starts it.
-- `tests/` — 92 tests, including random-shift cross-checks of both planners against an
+- `tests/` — 108 tests, including random-shift cross-checks of both planners against an
   independent brute force (400 single-vehicle and 300 two-vehicle shifts).
 
-In progress: comparative experiment (`experiment/`).
+- `experiment/` — comparative experiment: 4 shifts × 3 runs × 3 modes against an
+  independent reference (see [Comparative experiment](#comparative-experiment)).
 
 ## Sources
 
