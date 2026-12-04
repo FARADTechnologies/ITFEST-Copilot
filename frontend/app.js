@@ -24,6 +24,10 @@ const ICONS = {
   route: '<circle cx="6" cy="19" r="3"/><path d="M9 19h8.5a3.5 3.5 0 0 0 0-7h-11a3.5 3.5 0 0 1 0-7H15"/><circle cx="18" cy="5" r="3"/>',
   flask: '<path d="M10 2v7.527a2 2 0 0 1-.211.896L4.72 20.55a1 1 0 0 0 .9 1.45h12.76a1 1 0 0 0 .9-1.45l-5.069-10.127A2 2 0 0 1 14 9.527V2"/><path d="M8.5 2h7"/><path d="M7 16h10"/>',
   siren: '<path d="M7 18v-6a5 5 0 1 1 10 0v6"/><path d="M5 21a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-1a2 2 0 0 0-2-2H7a2 2 0 0 0-2 2z"/><path d="M21 12h1"/><path d="M18.5 4.5 18 5"/><path d="M2 12h1"/><path d="M12 2v1"/><path d="m4.929 4.929.707.707"/><path d="M12 12v6"/>',
+  lock: '<rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>',
+  undo: '<path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5a5.5 5.5 0 0 1-5.5 5.5H11"/>',
+  ban: '<circle cx="12" cy="12" r="10"/><path d="m4.9 4.9 14.2 14.2"/>',
+  circleCheckFill: '<circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/>',
   sparkle: '<path d="M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z"/>',
 };
 
@@ -130,10 +134,12 @@ const CASE_SITES = [
   { id: 'D', fill_pct: 60, load_kg: 10, round_trip_min: 10 },
 ];
 
+/** Active and completed rows together must be the case guide's table (in any order). */
 function sitesMatchCase(rows) {
   if (rows.length !== CASE_SITES.length) return false;
+  const sorted = rows.map(sitePayload).sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
   return CASE_SITES.every((c, i) => {
-    const r = sitePayload(rows[i]);
+    const r = sorted[i];
     return r.id === c.id && r.fill_pct === c.fill_pct && r.load_kg === c.load_kg && r.round_trip_min === c.round_trip_min;
   });
 }
@@ -185,6 +191,41 @@ const SINGLE_SCENARIOS = [
       text: 'No feasible trip: totals 0, the previous plan is cleared.',
       pass: (v) => v.runIds.length === 0 && v.weight === 0 && v.time === 0 && !!v.reason,
     }],
+  },
+  {
+    id: 'j4', group: 'Judges\u2019 control runs', label: 'J4: replanning after A is serviced',
+    note: 'Control run 4. Apply the steps in order, or make the same changes by hand.',
+    limits: [50, 35],
+    steps: [
+      { label: 'Mark A serviced', run: (tab) => markServiced(tab, 'A'), done: (st) => st.completed.some((c) => c.id.trim().toUpperCase() === 'A') },
+      { label: 'Set the time limit to 30 min', run: (tab) => setLimit(tab, 'time_limit_min', '30'), done: (st) => toValue(st.limits.time_limit_min) === 30 },
+      { label: 'Set the weight limit to 25 kg', run: (tab) => setLimit(tab, 'capacity_kg', '25'), done: (st) => toValue(st.limits.capacity_kg) === 25 },
+    ],
+    checks: [
+      {
+        when: { kg: 50, min: 35, completed: [] },
+        text: 'Before replanning: A+B, 2 urgent, 50 kg, 35 min.',
+        pass: (v) => sameList(v.runIds, ['A', 'B']) && v.weight === 50 && v.time === 35,
+      },
+      {
+        when: { kg: 50, min: 35, completed: ['A'] },
+        text: 'A serviced: its 30 kg and 15 min stay in the run; 20 kg and 20 min remain; run A+B, 50 kg, 35 min.',
+        pass: (v) => v.mode === 'replan' && sameList(v.completedIds, ['A']) && v.remAfterDone.kg === 20
+          && v.remAfterDone.min === 20 && sameList(v.runIds, ['A', 'B']) && v.weight === 50 && v.time === 35,
+      },
+      {
+        when: { kg: 50, min: 30, completed: ['A'] },
+        text: 'After A, 20 kg and 15 min remain; D fits; run A+D = 40 kg, 25 min.',
+        pass: (v) => v.mode === 'replan' && v.remAfterDone.kg === 20 && v.remAfterDone.min === 15
+          && sameList(v.runIds, ['A', 'D']) && v.weight === 40 && v.time === 25,
+      },
+      {
+        when: { kg: 25, min: 30, completed: ['A'] },
+        text: 'The 30 kg already loaded exceeds the 25 kg capacity by 5 kg; no new sites.',
+        pass: (v) => v.blocked && v.planned.length === 0
+          && v.excess.some((e) => e.limit === 'weight' && Number(e.excess) === 5),
+      },
+    ],
   },
   {
     id: 'cmp45', group: 'Baseline comparison', label: '45 kg, 35 min: planner beats baseline',
@@ -461,6 +502,31 @@ function stripLead(line, id) {
 
 function singleView(data) {
   const sitesIn = data.input.sites;
+  if (data.replan) {
+    const r = data.replan;
+    const np = r.new_plan;
+    const completed = r.serviced_sites;
+    return {
+      mode: 'replan',
+      limits: { kg: Number(r.capacity_kg), min: Number(r.time_limit_min) },
+      sitesIn,
+      completed,
+      completedIds: completed.map((s) => s.id),
+      planned: np.selected_sites,
+      runIds: r.full_run,
+      urgent: r.urgent_count,
+      weight: Number(r.total_weight),
+      time: Number(r.total_time),
+      spent: { kg: Number(r.spent_weight), min: Number(r.spent_time) },
+      remAfterDone: { kg: Number(np.capacity_kg), min: Number(np.time_limit_min) },
+      deferred: np.deferred,
+      reason: r.reason || np.reason,
+      blocked: r.blocked,
+      excess: r.excess || [],
+      baseline: null,
+      comparison: null,
+    };
+  }
   const p = data.plan;
   const planned = p.selected_sites;
   return {
@@ -468,6 +534,7 @@ function singleView(data) {
     limits: { kg: Number(p.capacity_kg), min: Number(p.time_limit_min) },
     sitesIn,
     completed: [],
+    completedIds: [],
     planned,
     runIds: planned.map((s) => s.id),
     urgent: p.urgent_count,
@@ -485,13 +552,14 @@ function singleView(data) {
 }
 
 function singleRequest(st) {
-  return {
-    path: '/api/plan',
-    body: {
-      sites: st.sites.map(sitePayload),
-      limits: { capacity_kg: toValue(st.limits.capacity_kg), time_limit_min: toValue(st.limits.time_limit_min) },
-    },
+  const body = {
+    sites: st.sites.map(sitePayload),
+    limits: { capacity_kg: toValue(st.limits.capacity_kg), time_limit_min: toValue(st.limits.time_limit_min) },
   };
+  if (!st.completed.length) return { path: '/api/plan', body };
+  // Completed sites travel as snapshots: their load and time stay fixed in the run.
+  body.serviced = st.completed.map(sitePayload);
+  return { path: '/api/replan', body };
 }
 
 /* ------------------------------------------------- one vehicle: inputs -- */
@@ -525,6 +593,7 @@ function renderSingleInputs() {
         </div>
         ${sitesTable('single', st.sites)}
       </div>
+      ${completedSection('single', st.completed)}
       <div id="single-errors" class="errors-slot"></div>
       <div class="panel-foot">Results recalculate on every valid change. A site is urgent when its fill level is at least ${URGENT_PCT} %.</div>
     </div>`;
@@ -532,10 +601,44 @@ function renderSingleInputs() {
   applyErrors('single');
 }
 
+function completedSection(tab, list) {
+  if (!list.length) return '';
+  const rows = list.map((c, i) => `
+    <li class="done-row" data-row-site="${esc(c.id.trim().toUpperCase())}">
+      ${siteChip(c.id, 'is-done')}
+      <span class="done-name">${esc(c.name || c.id)}</span>
+      <span class="done-nums" data-path="serviced[${i}]">${esc(c.load_kg)} kg, ${esc(c.round_trip_min)} min</span>
+      <button class="btn btn-ghost btn-sm" data-action="undo-serviced" data-tab="${tab}" data-k="${c.k}" title="Put ${esc(c.id)} back into the sites table">${icon('undo', 'i-sm')}Undo</button>
+    </li>`).join('');
+  const kg = list.reduce((a, c) => a + Number(toValue(c.load_kg) || 0), 0);
+  const min = list.reduce((a, c) => a + Number(toValue(c.round_trip_min) || 0), 0);
+  return `<div class="section done-section">
+    <div class="section-head"><h3>${icon('lock', 'i-sm')}Completed<span class="count">${list.length}</span></h3><span class="section-note">Locked: ${fmt(kg)} kg and ${fmt(min)} min stay in this run</span></div>
+    <ul class="done-list">${rows}</ul>
+  </div>`;
+}
+
+function renderSteps(tab, sc) {
+  if (!sc.steps) return '';
+  const st = S[tab];
+  let nextFound = false;
+  const items = sc.steps.map((step, i) => {
+    const done = step.done(st);
+    const isNext = !done && !nextFound;
+    if (isNext) nextFound = true;
+    return `<li class="step${done ? ' is-done' : ''}${isNext ? ' is-next' : ''}">
+      <span class="step-n">${done ? icon('check', 'i-xs') : i + 1}</span>
+      <span class="step-label">${esc(step.label)}</span>
+      ${isNext ? `<button class="btn btn-secondary btn-sm" data-action="step" data-tab="${tab}" data-step="${i}">Apply</button>` : ''}
+    </li>`;
+  }).join('');
+  return `<ol class="steps">${items}</ol>`;
+}
+
 function currentCheck(tab) {
   const st = S[tab];
   const sc = scenarioById(SINGLE_SCENARIOS, st.scenario);
-  if (!sitesMatchCase(st.sites)) return { sc, check: null, why: 'Sites differ from the case guide table, so no expected values apply.' };
+  if (!sitesMatchCase([...st.sites, ...completedList(tab)])) return { sc, check: null, why: 'Sites differ from the case guide table, so no expected values apply.' };
   const kg = toValue(st.limits.capacity_kg);
   const min = toValue(st.limits.time_limit_min);
   const done = st.completed.map((c) => c.id).sort();
@@ -560,6 +663,7 @@ function renderExpect(tab) {
   }
   box.innerHTML = `
     <p class="scenario-note">${esc(sc.note)}</p>
+    ${renderSteps(tab, sc)}
     ${check
       ? `<div class="expect ${cls}">${ico}<div><b>Case guide expects:</b> ${esc(check.text)}${status}</div></div>`
       : (sc.checks.length ? `<div class="expect">${icon('info', 'i-sm')}<div>${esc(why)}</div></div>` : '')}`;
@@ -577,6 +681,7 @@ function calcFromBar(tab, last) {
       <span class="chip">Weight limit <b>${fmt(limits.capacity_kg)} kg</b></span>
       <span class="chip">Time limit <b>${fmt(limits.time_limit_min)} min</b></span>
       <span class="chip"><b>${ids.length}</b> sites ${esc(ids.join(', '))}</span>
+      ${input.serviced && input.serviced.length ? `<span class="chip chip-done">${icon('lock', 'i-xs')}Completed <b>${esc(input.serviced.map((x) => `${x.id} (${fmt(x.load_kg)} kg, ${fmt(x.round_trip_min)} min)`).join(', '))}</b></span>` : ''}
       <span class="cf-time" title="Time of this calculation">${clock(last.at)}</span>
     </div>`;
 }
@@ -673,8 +778,16 @@ function routePanel(v) {
   </div>`;
 }
 
-function actionCell() {
-  return '';
+function actionCell(s) {
+  if (s.kind === 'done') return `<span class="badge badge-done">${icon('lock', 'i-xs')}Completed</span>`;
+  const stale = R.single.errors.length > 0 || R.single.offline;
+  return `<button class="btn btn-secondary btn-sm" data-action="serviced" data-tab="single" data-id="${esc(s.id)}"${stale ? ' disabled title="Fix the inputs first"' : ''}>${icon('check', 'i-sm')}Mark serviced</button>`;
+}
+
+function blockedBanner(v) {
+  if (!v.blocked) return '';
+  const lines = v.excess.map((e) => `<li>${e.limit === 'weight' ? 'Weight' : 'Time'}: ${fmt(e.needed)} ${e.limit === 'weight' ? 'kg' : 'min'} already used, limit ${fmt(e.allowed)}, excess <b>${fmt(e.excess)} ${e.limit === 'weight' ? 'kg' : 'min'}</b></li>`).join('');
+  return `<div class="banner banner-error">${icon('ban', 'i-sm')}<div><b>New trips are blocked.</b> ${esc(v.reason || '')}<ul>${lines}</ul></div></div>`;
 }
 
 function deferredPanel(v) {
@@ -697,8 +810,12 @@ function deferredPanel(v) {
       ${lines}
     </li>`;
   }).join('');
+  const remNote = v.mode === 'replan'
+    ? `<div class="note-line">${icon('info', 'i-sm')}Checked against what remains after the completed sites: ${fmt(v.remAfterDone.kg)} kg and ${fmt(v.remAfterDone.min)} min.</div>`
+    : '';
   return `<div class="panel">
     <div class="panel-head"><h2>Deferred sites<span class="count">${items.length}</span></h2><span class="head-meta">Point at a site to see it on the load bars</span></div>
+    ${remNote}
     <ul class="deferred">${list}</ul>
   </div>`;
 }
@@ -718,6 +835,7 @@ function renderSingleResults() {
   el.innerHTML = `
     ${staleBanner('single')}
     ${calcFromBar('single', last)}
+    ${blockedBanner(v)}
     ${kpiStrip(v, r.ghost)}
     ${routePanel(v)}
     ${deferredPanel(v)}`;
@@ -833,6 +951,9 @@ document.addEventListener('click', (e) => {
   else if (action === 'add-site') addSite(tab);
   else if (action === 'remove-site') removeSite(tab, btn.dataset.k);
   else if (action === 'focus-field') focusField(tab, btn.dataset.field);
+  else if (action === 'serviced') markServiced(tab, btn.dataset.id);
+  else if (action === 'undo-serviced') undoServiced(tab, btn.dataset.k);
+  else if (action === 'step') runStep(tab, Number(btn.dataset.step));
 });
 
 function nextSiteId(rows) {
@@ -861,6 +982,46 @@ function removeSite(tab, k) {
   st.sites = st.sites.filter((r) => r.k !== k);
   TABS[tab].renderInputs();
   recalc(tab);
+}
+
+function findRow(rows, id) {
+  const key = String(id).trim().toUpperCase();
+  return rows.findIndex((r) => r.id.trim().toUpperCase() === key);
+}
+
+function markServiced(tab, id) {
+  const st = S[tab];
+  const i = findRow(st.sites, id);
+  if (i < 0) return;
+  const [row] = st.sites.splice(i, 1);
+  row.idx = i;
+  st.completed.push(row);
+  TABS[tab].renderInputs();
+  recalc(tab, { kind: 'serviced', title: `Marked ${row.id.trim()} serviced: ${row.load_kg} kg and ${row.round_trip_min} min kept in the run` });
+}
+
+function undoServiced(tab, k) {
+  const st = S[tab];
+  const i = st.completed.findIndex((c) => c.k === k);
+  if (i < 0) return;
+  const [row] = st.completed.splice(i, 1);
+  st.sites.splice(Math.min(row.idx ?? st.sites.length, st.sites.length), 0, row);
+  delete row.idx;
+  TABS[tab].renderInputs();
+  recalc(tab, { kind: 'serviced', title: `Undid serviced mark on ${row.id.trim()}: back in the sites table` });
+}
+
+function setLimit(tab, key, value) {
+  S[tab].limits[key] = value;
+  const el = $(`#view-${tab} [data-path="limits.${key}"]`);
+  if (el) el.value = value;
+  renderExpect(tab);
+  recalc(tab);
+}
+
+function runStep(tab, index) {
+  const sc = scenarioById(SINGLE_SCENARIOS, S[tab].scenario);
+  if (sc.steps && sc.steps[index]) sc.steps[index].run(tab);
 }
 
 function loadScenario(tab, id) {
