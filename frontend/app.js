@@ -270,6 +270,7 @@ async function recalc(tab, cause = null) {
   const { path, body } = T.request(S[tab]);
   const res = await api(path, body);
   if (token !== R[tab].token) return; // a newer calculation has started
+  R[tab].offline = !!res.offline;
   if (res.offline) { T.renderResults(); return; }
   if (res.status === 422 && res.data && Array.isArray(res.data.errors)) {
     R[tab].errors = res.data.errors;
@@ -297,6 +298,102 @@ function numField(label, unit, path, value, hint = '') {
     </span>
     ${hint}
   </label>`;
+}
+
+/* ------------------------------------------------------- validation UX -- */
+
+const FIELD_NAMES = {
+  id: 'ID', name: 'name', material: 'material', fill_pct: 'fill %', load_kg: 'load (kg)',
+  round_trip_min: 'round trip (min)', capacity_kg: 'weight limit', time_limit_min: 'time limit',
+};
+
+/** "sites[2].fill_pct" -> "Site C (row 3) fill %": the field named the way the dispatcher sees it. */
+function humanField(tab, field) {
+  const m = PATH_RE.exec(field || '');
+  if (!m) return field || 'input';
+  const [, root, index, key] = m;
+  const i = index === undefined ? null : Number(index);
+  const st = S[tab];
+  const what = key ? FIELD_NAMES[key] || key : '';
+  if (root === 'sites' && i !== null) {
+    const id = st.sites[i] && st.sites[i].id.trim();
+    return `Site ${id ? `${id} ` : ''}(row ${i + 1})${what ? ` ${what}` : ''}`;
+  }
+  if (root === 'limits') return what ? what.charAt(0).toUpperCase() + what.slice(1) : 'Vehicle limits';
+  if (root === 'vehicles' && i !== null) {
+    const v = st.vehicles && st.vehicles[i];
+    return `${v ? v.id : `Vehicle ${i + 1}`}${what ? ` ${what}` : ''}`;
+  }
+  if ((root === 'serviced' || root === 'completed') && i !== null) {
+    const c = completedList(tab)[i];
+    return `Completed site ${c ? c.id : i + 1}`;
+  }
+  if (root === 'sites') return 'Sites table';
+  return 'Request';
+}
+
+function completedList(tab) {
+  const st = S[tab];
+  if (!st.completed) return [];
+  return st.completed.map((c) => (c.site ? c.site : c));
+}
+
+/** Mark every field the API named, and list the messages under the inputs. */
+function applyErrors(tab) {
+  const root = $(`#view-${tab}`);
+  if (!root) return;
+  $$('.is-invalid', root).forEach((el) => {
+    el.classList.remove('is-invalid');
+    el.removeAttribute('aria-invalid');
+    if (el.dataset.title !== undefined) { el.title = el.dataset.title; delete el.dataset.title; }
+  });
+  $$('.nf-msg', root).forEach((el) => el.parentNode.removeChild(el));
+  const errors = R[tab].errors || [];
+  for (const err of errors) {
+    const targets = [];
+    const exact = $$(`[data-path="${CSS.escape(err.field)}"]`, root);
+    if (exact.length) targets.push(...exact);
+    else {
+      // Whole-row or whole-object errors: mark every field below that path.
+      $$(`[data-path^="${CSS.escape(err.field)}."], [data-path^="${CSS.escape(err.field)}["]`, root).forEach((el) => targets.push(el));
+    }
+    for (const el of targets) {
+      const box = el.closest('.nf-box');
+      const mark = box || el;
+      mark.classList.add('is-invalid');
+      el.setAttribute('aria-invalid', 'true');
+      if (!box) { if (el.dataset.title === undefined) el.dataset.title = el.title || ''; el.title = err.message; }
+      if (box && !box.parentElement.querySelector('.nf-msg')) {
+        box.insertAdjacentHTML('afterend', `<p class="nf-msg">${esc(err.message)}</p>`);
+      }
+    }
+  }
+  const list = $(`#${tab}-errors`);
+  if (list) {
+    list.innerHTML = errors.length ? `<div class="err-box" role="alert">
+        <div class="err-head">${icon('alertCircle', 'i-sm')}<b>Fix ${errors.length === 1 ? 'this field' : `these ${errors.length} fields`} to recalculate</b></div>
+        <ul>${errors.map((e) => `<li><button class="err-link" data-action="focus-field" data-tab="${tab}" data-field="${esc(e.field)}">${esc(humanField(tab, e.field))}</button><span>${esc(e.message)}</span></li>`).join('')}</ul>
+      </div>` : '';
+  }
+}
+
+function focusField(tab, field) {
+  const root = $(`#view-${tab}`);
+  const el = $(`[data-path="${CSS.escape(field)}"]`, root) || $(`[data-path^="${CSS.escape(field)}."]`, root);
+  if (el) { el.focus(); if (el.select) el.select(); }
+}
+
+/** Banner above a result that no longer matches the inputs. */
+function staleBanner(tab) {
+  const r = R[tab];
+  const last = r.last;
+  if (r.offline) {
+    return `<div class="banner banner-error">${icon('alertCircle', 'i-sm')}<div><b>The planner is not reachable.</b> ${last ? `Showing last valid result (${hhmm(last.at)}).` : ''} Start it with <code>python run.py</code>, then press Calculate.</div></div>`;
+  }
+  if (!r.errors.length || !last) return '';
+  const first = humanField(tab, r.errors[0].field);
+  const more = r.errors.length > 1 ? ` and ${r.errors.length - 1} more` : '';
+  return `<div class="banner banner-warn stale">${icon('alert', 'i-sm')}<div><b>Showing last valid result (${hhmm(last.at)}) — fix: ${esc(first)}${more}</b><br>${esc(r.errors[0].message)}</div></div>`;
 }
 
 function urgentBadge(urgent) {
@@ -428,9 +525,11 @@ function renderSingleInputs() {
         </div>
         ${sitesTable('single', st.sites)}
       </div>
+      <div id="single-errors" class="errors-slot"></div>
       <div class="panel-foot">Results recalculate on every valid change. A site is urgent when its fill level is at least ${URGENT_PCT} %.</div>
     </div>`;
   renderExpect('single');
+  applyErrors('single');
 }
 
 function currentCheck(tab) {
@@ -608,13 +707,16 @@ function renderSingleResults() {
   const el = $('#single-results');
   const r = R.single;
   const last = r.last;
+  applyErrors('single');
   if (!last) {
-    el.innerHTML = `<div class="panel"><div class="empty"><span class="empty-icon">${icon('info')}</span><h3>Waiting for the first calculation</h3><p>Results appear here as soon as the inputs are valid.</p></div></div>`;
+    el.innerHTML = r.offline ? staleBanner('single') : `<div class="panel"><div class="empty"><span class="empty-icon">${icon('info')}</span><h3>${r.errors.length ? 'No valid result yet' : 'Waiting for the first calculation'}</h3><p>${r.errors.length ? `Fix ${esc(humanField('single', r.errors[0].field))}: ${esc(r.errors[0].message)}` : 'Results appear here as soon as the inputs are valid.'}</p></div></div>`;
     renderExpect('single');
     return;
   }
   const v = last.view;
+  el.classList.toggle('is-stale', !!r.errors.length || !!r.offline);
   el.innerHTML = `
+    ${staleBanner('single')}
     ${calcFromBar('single', last)}
     ${kpiStrip(v, r.ghost)}
     ${routePanel(v)}
@@ -730,6 +832,7 @@ document.addEventListener('click', (e) => {
   if (action === 'calc') recalc(tab, { kind: 'calc' });
   else if (action === 'add-site') addSite(tab);
   else if (action === 'remove-site') removeSite(tab, btn.dataset.k);
+  else if (action === 'focus-field') focusField(tab, btn.dataset.field);
 });
 
 function nextSiteId(rows) {
