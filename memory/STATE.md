@@ -19,19 +19,22 @@ Win (top 3) Student League with a flawless GreenTech "Recycling Collection Plann
 - [ ] 03 by Dec 5 12:00 — final tag + all materials
 - [ ] 04 Dec 5 12:00–14:00 — pitch (check slot)
 
-## Done (Dec 4, as of 16:55) — 92 tests green (`python -m pytest`)
+## Done (Dec 4, as of 17:30) — 108 tests green (`python -m pytest`)
 - Data: data/sites.json (A–D), data/limits.json (50/35), data/fleet.json (shifts `case` + breakdown, `own-urgent`, `own-weight`).
 - backend/models.py: validation with field paths, Decimal quantities, Vehicle, CompletedTrip, parse_shift / parse_serviced / parse_fleet, to_jsonable.
 - backend/planner.py: exact single-vehicle plan, greedy baseline, compare, mark_serviced, replan, deferred-site explanations.
 - backend/fleet.py: joint (C), sequential (B), id_order (A), breakdown via completed trips, compare_fleet, CLI.
 - backend/main.py: FastAPI (endpoints below). docs/REQUIREMENTS.md ticked (logic/API vs UI split).
 - Dashboard (Kənan's prompt, 16:15–16:55): frontend/index.html + app.css + app.js served at / (assets at /assets), `python run.py` (opens browser). Tabs: One vehicle (scenarios start/J1–J4/45-35/equal with live "matches the case guide" check, J4 step buttons; bars with one segment per site + red overflow ghost on hover; run with weight/time so far; formulas; deferred lines; empty-plan reason; hover links result ↔ input row), validation (red fields + "Showing last valid result (hh:mm) — fix: …"), replanning (Mark serviced → locked Completed + Undo, blocked banner), Two vehicles (V1/V2 cards, Mark serviced per vehicle, unserved reasons per vehicle, joint vs sequential with deciding site ringed, breakdown step), Compare (baseline trace vs planner), operation log (before → after, localStorage, Reset to starting data). All judges' runs + fleet shift + breakdown verified by clicking in the browser pane. README has Dashboard + Sources (Lucide = ISC).
+- Experiment (CP03 core, 17:10–17:30): experiment/shifts/S1–S4.json (Captain's exact tables: S1 weight-bound, S2 time-bound, S3 exact fill, S4 unservable B/G), experiment/reference.py (no backend import; Fraction + itertools.product over skip/V1/V2; `evaluate` = independent totals/violations/duplicates; CLI `--v2-time-delta -5 --completed V1:A`), experiment/run_experiment.py (`python -m experiment.run_experiment [--r3-plan R1|R2]`) → results.csv (36 rows, Captain's columns), reference_results.csv (12 rows, all tied optimal plans), REPORT.md (method, summary, shifts, results, where A/B lose, S1 discussion — site A, R3 definition check, earlier comparisons 45/35 + equal + case/breakdown/own shifts with reference confirmation, rerun). Result: C 12/12, A 7/12, B 5/12, 0 violations, 0 duplicates. tests/test_experiment.py (16 tests). README: run table + "Comparative experiment" section. Commits d7228e7 (AI-log policy), 354fb43 (experiment), pushed.
 - README (cp2): setup, run table, endpoint table with example bodies, demo data table, control-run table (input → expected → test name, `python -m pytest -k control_run -v`), two-vehicle shift + breakdown (CLI `--shift case`, test selector, output excerpt). Examples checked against the real API.
 - Tests: control runs 1–4, 45/35 + equal shift, validation, replan, fleet case + breakdown + own shift, tie-breaks, API; brute-force cross-checks (400 single, 300 fleet random shifts); mutation check of fleet tests done.
 - Commits: 8497d47 (red tests), 792772f (planner), c9cc4c3 (fleet + API), 3f70d16 (tie-break + process rule), fbc6a79 (README for cp2) = **tag cp2** (annotated, pushed). UI commits (author Kənan): 523dbb1 (authorship rule), b8a69fb, 256ab57, 150bbd6, deedbb8, cc4e3c8, 8063391, 4a34422 + docs commit.
-- Site AI log: entries #1–#12 saved, count = 12 (verified after reload, no duplicates). #13 (Kənan, dashboard) saved locally and on the site as Contributor "Kənan Paşazadə" (POST /api/final/log → 200; count = 13 after reload). Rule: add every new entry to the site right after writing it locally. Next entry = **#14**. Site form: expand the "AI log" section, scroll with the mouse wheel until "Add entry" is in view, click it, then fill the fields.
+- Site AI log: entries #1–#12 saved, count = 12 (verified after reload, no duplicates). #13 (Kənan, dashboard) saved locally and on the site as Contributor "Kənan Paşazadə" (POST /api/final/log → 200; count = 13 after reload). Rule: add every new entry to the site right after writing it locally. #14 (Captain, experiment + AI-log policy) written locally and on the site. Next entry = **#15**. Site form: expand the "AI log" section, scroll with the mouse wheel until "Add entry" is in view, click it, then fill the fields.
 
 ## Decisions
+- AI-log policy (organizers, Dec 4, CLAUDE.md §5): log prompts that set direction, make decisions or check/correct AI output; skip trivial confirmations ("yes", "continue") and slash commands.
+- Experiment R3 = V2 time −5 after recording the first completed trip = first site (ID order) of V1's run in the **R1** plan C (V2's if V1 empty); guide's EdTech twin says "original mode C plan". Coach's B 4/12 = R3 taken from the R2 plan C (S2 trip V1:D instead of V1:C); ours gives B 5/12. Both in REPORT; **Captain to confirm which to submit** (switch = default of R3_PLANS in run_experiment.py + rerun + test count).
 - Authorship (CLAUDE.md §8): commits + AI-log entries default to the Captain; prompts starting "This prompt is from Kənan" → `--author="Kənan Paşazadə <…asoiu.edu.az>"` and Contributor: Kənan.
 - UI: one accent (emerald), red = urgent/errors, amber = warnings/blocking limits; expected results for J1–J4, fleet shift/breakdown and own examples live in frontend/app.js and apply only while inputs equal the scenario's.
 - Stack: Python 3.13 + FastAPI + HTML/JS, localhost. venv `.venv` (gitignored); requirements.txt = fastapi, uvicorn, pytest, httpx.
@@ -57,7 +60,9 @@ Win (top 3) Student League with a flawless GreenTech "Recycling Collection Plann
 ## Next steps
 1. ~~CP02~~ done (16:10).
 2. ~~UI~~ done (16:55); Kənan to review it in the browser and adjust wording if he wants.
-3. Experiment (CP03): experiment/reference.py (separate brute force), run_experiment.py, 4 shifts × 3 runs × 3 modes → results.csv + README; then brief, slides, video.
+3. ~~Experiment~~ done (17:30); open: Captain confirms the R3 definition (R1 plan C → B 5/12, or R2 → B 4/12).
+4. docs/PROJECT_BRIEF.md (≤ 5 pages, from REPORT.md + AI_LOG_LOCAL.md + Sources), PDF 5–7 slides, backup video ≤ 3 min.
+5. Tag `final` before 11:30 Dec 5; fill CP03 form (draft), ask before Submit.
 
 ## Open issues
 - My 15:20 broad `taskkill /IM python.exe` may have closed other Python processes — Captain to check. Rule now in CLAUDE.md §8 (stop only own processes by PID).

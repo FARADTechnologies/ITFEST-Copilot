@@ -78,3 +78,40 @@ Format per entry: # · time (Astana) · Challenge · Contributor · AI tool · P
 - AI output: CLAUDE.md §8 authorship rule. frontend/index.html + app.css + app.js (served at / with /assets/*), run.py (free port, opens the browser when /api/health answers), a test that / and the assets are served. One vehicle: scenario picker with the case guide's expected result and a live "matches / differs" check, J4 as three step buttons; bars with one segment per site, the limit as a marker and a hatched red overflow; pointing at a deferred site draws it past the limit. Validation, replanning, operation log (+ localStorage, reset), Two vehicles and Compare tabs as specified. README: Dashboard section, `python run.py`, Sources (Lucide is ISC-licensed, not MIT as the prompt said; recorded correctly). Commits by Kənan: 523dbb1, b8a69fb, 256ab57, 150bbd6, deedbb8, cc4e3c8, 8063391, 4a34422 and the docs commit.
 - Team decision: Accepted after review (UI text, layout and checks reviewed against the case guide and the design brief; Lucide license corrected from the prompt's "MIT" to ISC).
 - Verification: `python -m pytest` → 92 passed (91 + new dashboard-serving test). In the browser pane by clicking: J1 → A+B, 2 urgent, 50 kg, 35 min, C exceeds weight and time; J2 → A+D, 1 urgent, 40 kg, 25 min, C blocked by weight (A+C 55 > 50 kg); J3 → "No feasible trip", totals 0; J4 by hand (clicked Mark serviced on A, typed time 30, then weight 25) → 20 kg / 15 min remain, run A+D = 40 kg / 25 min, then red banner "30 kg already used, limit 25 kg, excess 5 kg", no new sites — every step showed "Result matches the case guide". Two vehicles: test shift V1 A, V2 B+C, 3 urgent, 75 kg; breakdown by hand (Mark serviced A on V1, V2 time 25) → V2 C+D 35 kg / 25 min, 2 urgent, 65 kg; own-urgent → sequential −1 urgent, −15 kg, misses G; own-weight → −10 kg, misses A. Compare 45/35 → baseline A+D (1 urgent) vs planner B+C (2 urgent). Invalid input (fill 120, weight 0) → both fields red with the API messages, result kept with "Showing last valid result (16:32) — fix: Site C (row 3) fill % and 1 more". Log: time 35 → empty logged as invalid (result kept), → 30 logged as "Time limit 35 min → 30 min" with A+B → A+D, 2 → 1, 50 → 40 kg, 35 → 25 min; state survived a reload; Reset logged. Bugs found and fixed: (1) J4's expected result vanished after marking A because the case-table check ignored completed sites; (2) after a reload the Two vehicles tab was empty because older saved state had no fleet part, now only saved tabs are restored; (3) screenshots showed "Mark serviced" cut off and site names truncated, so columns were resized and urgency moved into the Fill column; (4) at 375 px the limit fields overflowed the page, fixed (page width = 375 px). Design review: screenshots of every tab at 1440 px; two polish passes (column fitting, shorter compare labels, "When" vs "Trip time" in the log, limit label placement, units in the blocked banner, 4/8 px spacing, no sticky inputs column, mobile layout).
+
+## 14 · Dec 4 ~17:08–17:35 · GreenTech — Recycling Collection Planner · Captain · Claude Code
+- Prompt (summary): Stage: comparative experiment (CP03) and logging policy. (1) Organizers' update, given in person: the AI log should show how the project progressed (planning, stages, key decisions, reasons). Log prompts that set direction, make decisions, or check and correct AI output; skip trivial confirmations and slash commands. Update CLAUDE.md §5. (2) Build the experiment:
+  - Shifts S1–S4 exactly as given: weight-bound, time-bound, exact fill, unservable sites.
+  - Runs: R1 original limits; R2 V2's time −5 min; R3 V2's time −5 min after recording the first completed trip of plan C (first site in ID order of V1's plan-C run, V2's if V1 is empty). Document the definition.
+  - experiment/reference.py: an independent brute force over skip / V1 / V2 that does not import backend/.
+  - run_experiment.py: modes A/B/C → results.csv (given columns) and REPORT.md (optimal of 12, violations, duplicates, the S1 discussion naming the site, the earlier comparisons); rerun steps in the README.
+  - Cross-check the coach's independently computed results (C 12/12, A 7/12, B 4/12, plus the R1 plans of S1–S4) and report disagreements instead of silently adjusting.
+  - Add tests, commit, push, update STATE and the AI log.
+- AI output:
+  - Policy: CLAUDE.md §2 rule 5 and §5 rewritten (log direction, decision and correction prompts; skip confirmations and slash commands; name the stage and the reason); restore-hook line updated.
+  - Inputs: experiment/shifts/S1–S4.json.
+  - experiment/reference.py: exact fractions with an itertools.product loop. `evaluate` computes totals, limit violations and duplicates on its own. CLI: `--v2-time-delta`, `--completed V1:A`.
+  - experiment/run_experiment.py:
+    - modes from backend/; every metric comes from the reference's check, and the run stops if the planner's own totals disagree;
+    - results.csv: 36 rows; reference_results.csv: every tied optimum;
+    - REPORT.md generated from the data;
+    - option `--r3-plan R1|R2`.
+  - Tests and docs: tests/test_experiment.py (16 tests); README section and run-table rows.
+  - Commits d7228e7 (policy) and 354fb43 (experiment), pushed.
+- Team decision: Accepted after review. R3's trip is taken from the R1 plan C, the plan the vehicles left the depot with. That matches the guide's breakdown test (V1 had collected A from the original plan) and the EdTech twin experiment's wording, "the first lesson of the original mode C plan". The coach's reading is kept visible in REPORT and tests; the Captain decides which one to submit.
+- Verification:
+  - Coach vs reference: C 12/12 ✓, A 7/12 ✓, **B 5/12 ✗** (coach: 4/12). Tracing it: taking R3's trip from the R2 plan C makes S2's trip V1:D instead of V1:C. B then gets 2 urgent / 70 kg against the reference's 3 / 80 kg, which gives exactly the coach's 4/12. A second hypothesis ("optimal" = same assignment as plan C) gives 3/12 and was rejected.
+  - Every R1 claim of the coach confirmed:
+    - S1: C = V1 A | V2 C+D, 3 urgent, 60 kg, both vehicles exactly full (15/15, 45/45); B = V2 A+B, V1 E+F, 2 urgent, 60 kg; A = V1 A | V2 B+E+F, 2 urgent.
+    - S2: C 4 urgent, 35 kg; A and B 3 urgent.
+    - S3: C = V1 A+B (40/40) | V2 C+D (50/50), 90 kg; B 70 kg.
+    - S4: C 70 kg; B 65 kg; B and G unservable by either vehicle (reference and the planner's `no_vehicle_can_serve` agree).
+  - Reference against the case guide: test shift 3 urgent / 75 kg with V1 A, V2 B+C; breakdown 2 urgent / 65 kg with V2 C+D.
+  - The reference's checker flags a 45 kg load on V1 (limit 15 kg) and a duplicate site.
+  - In-memory mutations (sequential planning V1 first; joint search ignoring V2's time limit) both make the experiment tests fail.
+  - `python -m pytest` → 108 passed.
+  - Found and fixed:
+    1. The first REPORT draft had a hard-coded sentence, "in the test shift and its breakdown all three modes agree". The generated table showed A gets 50 kg against 65 kg after the breakdown, so it was replaced with lines computed from the data.
+    2. The S1 text read "B serves B" and listed tied runs unsorted; reworded.
+    3. A stray shell command hung waiting for input; I stopped it and removed the empty file it had created.
+  - Finding: S1's loss comes from a tie in V2's own plan. A+B and C+D are both 2 urgent, 45 kg, 20 min, and the alphabetical tie-break picks A+B. That takes A, the only urgent site that fits V1's 15 kg. The report says so.
