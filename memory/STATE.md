@@ -27,7 +27,7 @@ Win (top 3) Student League with a flawless GreenTech "Recycling Collection Plann
 - backend/main.py: FastAPI (endpoints below). README: setup + run table. docs/REQUIREMENTS.md ticked (logic/API vs UI split).
 - Tests: control runs 1–4, 45/35 + equal shift, validation, replan, fleet case + breakdown + own shift, tie-breaks, API; brute-force cross-checks (400 single, 300 fleet random shifts); mutation check of fleet tests done.
 - Commits: 8497d47 (red tests), 792772f (planner), c9cc4c3 (fleet + API), + tie-break/process-rule commit.
-- Site AI log: entries #1–#9 saved, count = 9 (verified after reload, no duplicates). Kənan had entered none.
+- Site AI log: entries #1–#10 saved, count = 10 (verified after reload, no duplicates). Kənan had entered none. Rule: add every new entry to the site right after writing it locally.
 
 ## Decisions
 - Stack: Python 3.13 + FastAPI + HTML/JS, localhost. venv `.venv` (gitignored); requirements.txt = fastapi, uvicorn, pytest, httpx.
