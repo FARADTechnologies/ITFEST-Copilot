@@ -98,3 +98,14 @@ def test_fleet_plan_invalid_vehicle_is_named(guide_sites_raw):
     r = client.post("/api/fleet/plan", json={"sites": guide_sites_raw, "vehicles": bad})
     assert r.status_code == 422
     assert r.json()["errors"][0]["field"] == "vehicles[1].time_limit_min"
+
+
+def test_dashboard_and_its_assets_are_served_from_the_api():
+    page = client.get("/")
+    assert page.status_code == 200
+    assert "text/html" in page.headers["content-type"]
+    assert "/assets/app.js" in page.text and "/assets/app.css" in page.text
+    for path, kind in (("/assets/app.js", "javascript"), ("/assets/app.css", "css")):
+        r = client.get(path)
+        assert r.status_code == 200 and kind in r.headers["content-type"]
+        assert r.headers["cache-control"] == "no-cache"

@@ -23,6 +23,7 @@ from typing import Any
 
 from fastapi import FastAPI, Request
 from fastapi.responses import FileResponse, JSONResponse
+from fastapi.staticfiles import StaticFiles
 
 from .fleet import compare_fleet
 from .models import (
@@ -38,7 +39,8 @@ from .planner import compare, replan
 
 ROOT = Path(__file__).resolve().parents[1]
 DATA_DIR = ROOT / "data"
-FRONTEND = ROOT / "frontend" / "index.html"
+FRONTEND_DIR = ROOT / "frontend"
+FRONTEND = FRONTEND_DIR / "index.html"
 
 app = FastAPI(
     title="Recycling Collection Planner",
@@ -135,8 +137,22 @@ async def fleet_endpoint(request: Request) -> dict[str, Any]:
     }
 
 
+@app.middleware("http")
+async def _no_cache_for_dashboard(request: Request, call_next):
+    """Judges edit files and reload: never serve a stale dashboard from the browser cache."""
+    response = await call_next(request)
+    if request.url.path == "/" or request.url.path.startswith("/assets/"):
+        response.headers["Cache-Control"] = "no-cache"
+    return response
+
+
 @app.get("/", include_in_schema=False)
 def index():
     if FRONTEND.exists():
         return FileResponse(FRONTEND)
     return {"message": "Recycling Collection Planner API. Dashboard not built yet; see /docs."}
+
+
+if FRONTEND_DIR.is_dir():
+    # Dashboard styles and script (frontend/app.css, frontend/app.js).
+    app.mount("/assets", StaticFiles(directory=FRONTEND_DIR), name="assets")
