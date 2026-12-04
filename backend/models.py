@@ -276,6 +276,20 @@ def _site_ref(raw: Any, path: str, sites: list[Site]) -> tuple[Site | None, list
     return None, [FieldError(path, "Give a site ID or a full site row.")]
 
 
+def _reused_collected_ids(sites: list[Site], collected_rows: list[Site]) -> list[FieldError]:
+    """A collected site sent as a full row has left the sites table. A table row with the
+    same ID is therefore a new site; planning would drop it without a word, so name it."""
+    done = {s.id.upper(): s.id for s in collected_rows}
+    return [
+        FieldError(
+            f"sites[{i}].id",
+            f"ID {s.id} is already used by collected site {done[s.id.upper()]}; give the new site a different ID.",
+        )
+        for i, s in enumerate(sites)
+        if s.id.upper() in done
+    ]
+
+
 # --- limits ------------------------------------------------------------------
 
 
@@ -312,6 +326,7 @@ def parse_serviced(raw: Any, sites: list[Site]) -> list[Site]:
     if not isinstance(raw, list):
         raise ValidationError([FieldError("serviced", "Serviced sites must be a list of site IDs.")])
     out: list[Site] = []
+    rows: list[Site] = []  # serviced sites sent as full rows (no longer in the sites table)
     errors: list[FieldError] = []
     for i, item in enumerate(raw):
         site, errs = _site_ref(item, f"serviced[{i}]", sites)
@@ -321,6 +336,9 @@ def parse_serviced(raw: Any, sites: list[Site]) -> list[Site]:
             errors.append(FieldError(f"serviced[{i}]", f"Site {site.id} is already marked as serviced."))
         else:
             out.append(site)
+            if isinstance(item, dict):
+                rows.append(site)
+    errors.extend(_reused_collected_ids(sites, rows))
     if errors:
         raise ValidationError(errors)
     return out
@@ -383,6 +401,7 @@ def _collect_completed_errors(
     if not isinstance(raw, list):
         return [], [FieldError("completed", "Completed trips must be a list of {vehicle, site} rows.")]
     trips: list[CompletedTrip] = []
+    rows: list[Site] = []  # completed sites sent as full rows (no longer in the sites table)
     errors: list[FieldError] = []
     for i, item in enumerate(raw):
         path = f"completed[{i}]"
@@ -403,6 +422,9 @@ def _collect_completed_errors(
             continue
         if vehicle is not None and site is not None:
             trips.append(CompletedTrip(vehicle=vehicle.id, site=site))
+            if isinstance(item.get("site"), dict):
+                rows.append(site)
+    errors.extend(_reused_collected_ids(sites, rows))
     return trips, errors
 
 

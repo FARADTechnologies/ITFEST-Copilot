@@ -109,3 +109,24 @@ def test_dashboard_and_its_assets_are_served_from_the_api():
         r = client.get(path)
         assert r.status_code == 200 and kind in r.headers["content-type"]
         assert r.headers["cache-control"] == "no-cache"
+
+
+def test_new_row_cannot_reuse_the_id_of_a_collected_site(guide_sites_raw):
+    """A collected site travels as a full row; a table row with its ID is a different site."""
+    a = guide_sites_raw[0]
+    new_a = {"id": "a", "name": "New bin", "fill_pct": 90, "load_kg": 5, "round_trip_min": 5}
+    body = {"sites": guide_sites_raw[1:] + [new_a], "limits": LIMITS, "serviced": [a]}
+    r = client.post("/api/replan", json=body)
+    assert r.status_code == 422
+    err = r.json()["errors"]
+    assert [e["field"] for e in err] == ["sites[3].id"]
+    assert "already used by collected site A" in err[0]["message"]
+
+    fleet = {"sites": guide_sites_raw[1:] + [new_a], "vehicles": VEHICLES, "completed": [{"vehicle": "V1", "site": a}]}
+    r = client.post("/api/fleet/plan", json=fleet)
+    assert r.status_code == 422 and [e["field"] for e in r.json()["errors"]] == ["sites[3].id"]
+
+    # By ID the serviced site is the table row itself, and a full row without a clash is fine.
+    assert client.post("/api/replan", json={"sites": guide_sites_raw, "limits": LIMITS, "serviced": ["A"]}).status_code == 200
+    ok = {"sites": guide_sites_raw[1:], "limits": LIMITS, "serviced": [a]}
+    assert client.post("/api/replan", json=ok).json()["replan"]["full_run"] == ["A", "B"]
