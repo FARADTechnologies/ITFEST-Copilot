@@ -18,3 +18,15 @@ Format per entry: # · time (Astana) · Challenge · Contributor · AI tool · P
 - AI output: Draft text with track, challenge title, libraries, data source and fleet constraints.
 - Team decision: Modified — changed libraries line to "planned (final list in the project brief)" to allow changes during development.
 - Verification: Compared challenge title and fleet constraints (V1 30 kg/20 min, V2 45 kg/35 min; breakdown V2 → 25 min) with the guide; matched.
+
+## 4 · Dec 4 ~14:00 · GreenTech — Recycling Collection Planner · Captain · Claude Code
+- Prompt: Unzip farad-cc.zip so CLAUDE.md, docs/, memory/ and .claude/ end up in the repo root, make .claude/hooks/restore-state.sh executable, delete the zip, commit and push.
+- AI output: Cloned the repo, extracted the archive (flattening its farad-cc/ top folder), set the hook to mode 100755 in git, removed the zip, committed 55521f8 and pushed to main.
+- Team decision: Accepted after review.
+- Verification: Read every file before committing and scanned for keys/tokens/passwords (none found); `git ls-files -s` shows 100755 for the hook; push fd4410d..55521f8 succeeded. Found a risk: core.autocrlf=true could check the .sh out with CRLF and break bash.
+
+## 5 · Dec 4 ~14:30 · GreenTech — Recycling Collection Planner · Captain · Claude Code
+- Prompt: "evet" — agreed to add a .gitattributes so .sh files stay LF.
+- AI output: Added .gitattributes (`* text=auto`, `*.sh text eol=lf`) and renormalized the index.
+- Team decision: Accepted.
+- Verification: `git ls-files --eol` shows the hook as i/lf w/lf with attr eol=lf. Also noticed the hook prints UTC instead of Astana time (Git Bash on Windows has no tz database for TZ=Asia/Almaty) — not yet fixed.
