@@ -385,7 +385,7 @@ function logValid(tab, cause, view) {
   st.snap = snap;
   st.summary = after;
   R[tab].errSig = '';
-  if (!cause && !changes.length) { save(); return; }
+  if ((!cause && !changes.length) || (cause && cause.silent)) { save(); return; }
   let title;
   let details = changes;
   if (cause && cause.title) { title = cause.title; details = cause.kind === 'calc' ? changes : []; }
@@ -450,7 +450,7 @@ function renderLog() {
       <div class="head-actions">${S.log.length ? `<button class="btn btn-ghost btn-sm" data-action="clear-log">Clear log</button>` : ''}</div>
     </div>
     ${S.log.length ? `<div class="log-scroll"><table class="table log-table">
-      <thead><tr><th>Time</th><th>View</th><th>Type</th><th>Change</th><th>Plan</th><th class="num">Urgent</th><th class="num">Weight</th><th class="num">Time</th></tr></thead>
+      <thead><tr><th>When</th><th>View</th><th>Type</th><th>Change</th><th>Plan</th><th class="num">Urgent</th><th class="num">Weight</th><th class="num">Trip time</th></tr></thead>
       <tbody>${rows}</tbody></table></div>`
     : `<div class="log-empty">Nothing yet. Change a limit or a site and the change appears here with the result before and after.</div>`}`;
 }
@@ -625,6 +625,13 @@ function staleBanner(tab) {
   return `<div class="banner banner-warn stale">${icon('alert', 'i-sm')}<div><b>Showing last valid result (${hhmm(last.at)}) — fix: ${esc(first)}${more}</b><br>${esc(r.errors[0].message)}</div></div>`;
 }
 
+/** Fill level; urgent sites (fill of at least 85 %) in red with a marker. */
+function fillCell(s) {
+  return s.urgent
+    ? `<span class="fill is-urgent" title="Urgent: fill level of at least ${URGENT_PCT} %">${icon('alertCircle', 'i-xs')}${fmt(s.fill_pct)}<span class="unit-s">%</span></span>`
+    : `<span class="fill">${fmt(s.fill_pct)}<span class="unit-s">%</span></span>`;
+}
+
 function urgentBadge(urgent) {
   return urgent ? `<span class="badge badge-urgent" title="Urgent: fill level of at least ${URGENT_PCT} %">${icon('alertCircle', 'i-xs')}<span class="bt">Urgent</span></span>` : '';
 }
@@ -641,11 +648,11 @@ function sitesTable(tab, rows) {
       <td class="badge-cell">${urgentBadge(isUrgentText(r.fill_pct))}</td>
       <td><button class="icon-btn" data-action="remove-site" data-tab="${tab}" data-k="${r.k}" aria-label="Remove site ${esc(r.id)}" title="Remove site">${icon('x', 'i-sm')}</button></td>
     </tr>`).join('');
-  return `<table class="grid">
+  return `<div class="scroll-x"><table class="grid">
     <colgroup><col class="col-id"><col><col class="col-mat"><col class="col-num"><col class="col-num"><col class="col-num"><col class="col-badge"><col class="col-rm"></colgroup>
     <thead><tr><th>ID</th><th>Name</th><th>Material</th><th class="num">Fill %</th><th class="num">Load kg</th><th class="num">Trip min</th><th></th><th></th></tr></thead>
     <tbody>${body}</tbody>
-  </table>
+  </table></div>
   <datalist id="materials"><option value="Paper"><option value="Plastic"><option value="Glass"><option value="Metal"><option value="Mixed"></datalist>`;
 }
 
@@ -939,8 +946,8 @@ function routePanel(v) {
     cumMin += Number(s.round_trip_min);
     return `<tr data-site="${esc(s.id)}" class="${s.kind === 'done' ? 'is-done' : ''}">
       <td><span class="stop-n">${i + 1}</span></td>
-      <td><div class="site-cell">${siteChip(s.id, s.kind === 'done' ? 'is-done' : 'is-plan')}<span class="nm-stack"><span class="nm">${esc(s.name || s.id)}</span><span class="sub">${esc(s.material || '')}</span></span>${urgentBadge(s.urgent)}</div></td>
-      <td class="num">${fmt(s.fill_pct)}<span class="unit-s">%</span></td>
+      <td><div class="site-cell">${siteChip(s.id, s.kind === 'done' ? 'is-done' : 'is-plan')}<span class="nm-stack"><span class="nm">${esc(s.name || s.id)}</span><span class="sub">${esc(s.material || '')}</span></span></div></td>
+      <td class="num">${fillCell(s)}</td>
       <td class="num">${fmt(s.load_kg)}<span class="unit-s">kg</span></td>
       <td class="num">${fmt(s.round_trip_min)}<span class="unit-s">min</span></td>
       <td class="num"><b>${fmt(cumKg)}</b><span class="unit-s">kg</span></td>
@@ -954,11 +961,11 @@ function routePanel(v) {
   const overMin = v.time - v.limits.min;
   return `<div class="panel">
     <div class="panel-head"><h2>Collection run</h2><span class="head-meta">${esc(joinIds(rows.map((r) => r.id)))}, from the depot and back after each site</span></div>
-    <table class="table route">
+    <div class="scroll-x"><table class="table route">
       <colgroup><col class="c-stop"><col><col class="c-fill"><col class="c-load"><col class="c-trip"><col class="c-cum"><col class="c-cum"><col class="c-act"></colgroup>
       <thead><tr><th>Stop</th><th>Site</th><th class="num">Fill</th><th class="num">Load</th><th class="num">Round trip</th><th class="num" title="Cumulative weight after this stop">Weight so far</th><th class="num" title="Cumulative time after this stop">Time so far</th><th class="act"></th></tr></thead>
       <tbody>${body}</tbody>
-    </table>
+    </table></div>
     <div class="formulas">
       <div class="formula"><span class="f-label">Total weight</span><span class="f-expr">${kgTerms} = <b>${fmt(v.weight)} kg</b></span>
         <span class="f-limit${overKg > 0 ? ' is-over' : ''}">${overKg > 0 ? `${fmt(overKg)} kg over the ${fmt(v.limits.kg)} kg limit` : `limit ${fmt(v.limits.kg)} kg, ${fmt(v.limits.kg - v.weight)} kg left`}</span></div>
@@ -976,7 +983,7 @@ function actionCell(s) {
 
 function blockedBanner(v) {
   if (!v.blocked) return '';
-  const lines = v.excess.map((e) => `<li>${e.limit === 'weight' ? 'Weight' : 'Time'}: ${fmt(e.needed)} ${e.limit === 'weight' ? 'kg' : 'min'} already used, limit ${fmt(e.allowed)}, excess <b>${fmt(e.excess)} ${e.limit === 'weight' ? 'kg' : 'min'}</b></li>`).join('');
+  const lines = v.excess.map((e) => `<li>${e.limit === 'weight' ? 'Weight' : 'Time'}: ${fmt(e.needed)} ${e.limit === 'weight' ? 'kg' : 'min'} already used, limit ${fmt(e.allowed)} ${e.limit === 'weight' ? 'kg' : 'min'}, excess <b>${fmt(e.excess)} ${e.limit === 'weight' ? 'kg' : 'min'}</b></li>`).join('');
   return `<div class="banner banner-error">${icon('ban', 'i-sm')}<div><b>New trips are blocked.</b> ${esc(v.reason || '')}<ul>${lines}</ul></div></div>`;
 }
 
@@ -1697,9 +1704,9 @@ function renderCompareResults() {
       ${icon(c.equal ? 'checkCircle' : 'sparkle', 'i-sm')}<div><b>${c.equal ? 'Both methods choose the same run.' : 'The planner beats the baseline on this shift.'}</b> ${esc(c.summary)}</div>
     </div>
     <div class="kpis">
-      ${stat('Urgent sites, planner minus baseline', `${sign(ug)}${Math.abs(ug)}`, '', `${v.plan.urgent_count} vs ${v.baseline.urgent_count}`)}
-      ${stat('Weight collected, difference', `${sign(wg)}${fmt(Math.abs(wg))}`, 'kg', `${fmt(v.plan.total_weight)} vs ${fmt(v.baseline.total_weight)} kg`)}
-      ${stat('Trip time, difference', `${sign(td)}${fmt(Math.abs(td))}`, 'min', `${fmt(v.plan.total_time)} vs ${fmt(v.baseline.total_time)} min, within the ${fmt(v.limits.min)} min limit`)}
+      ${stat(`${icon('alertCircle', 'i-sm')}Urgent sites`, `${sign(ug)}${Math.abs(ug)}`, 'planner vs baseline', `planner ${v.plan.urgent_count}, baseline ${v.baseline.urgent_count}`)}
+      ${stat(`${icon('weight', 'i-sm')}Weight collected`, `${sign(wg)}${fmt(Math.abs(wg))}`, 'kg', `planner ${fmt(v.plan.total_weight)} kg, baseline ${fmt(v.baseline.total_weight)} kg`)}
+      ${stat(`${icon('clock', 'i-sm')}Trip time`, `${sign(td)}${fmt(Math.abs(td))}`, 'min', `planner ${fmt(v.plan.total_time)} min, baseline ${fmt(v.baseline.total_time)} min (limit ${fmt(v.limits.min)})`)}
     </div>
     <div class="cmp-cols">
       ${methodPanel('Baseline', 'ID order, take a site if both limits allow', v.baseline, v, onlyBaseline, traceHtml)}
@@ -1982,7 +1989,7 @@ async function boot() {
       TABS[t].renderInputs();
       recalc(t);
     } else {
-      TABS[t].loadDefault(t, null);
+      TABS[t].loadDefault(t, { kind: 'scenario', silent: true });
     }
   }
   showTab(S.tab);
