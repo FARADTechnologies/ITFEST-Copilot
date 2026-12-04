@@ -14,7 +14,7 @@ Win (top 3) Student League with a flawless GreenTech "Recycling Collection Plann
 - Kənan: frontend/dashboard, validation UX, AI-log discipline, project brief, slides, video.
 
 ## Checkpoints
-- [x] 01 Choose a case — GreenTech / Recycling Collection Planner (submitted Dec 4 ~12:5x — Captain to confirm)
+- [x] 01 Choose a case — GreenTech / Recycling Collection Planner — submitted Dec 4 12:53, confirmed on the dashboard
 - [ ] 02 by Dec 4 19:00 — repo URL + `cp2` + features + two-vehicle interim link
 - [ ] 03 by Dec 5 12:00 — final tag + all materials
 - [ ] 04 Dec 5 12:00–14:00 — pitch (check slot)

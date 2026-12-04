@@ -36,3 +36,9 @@ Format per entry: # · time (Astana) · Challenge · Contributor · AI tool · P
 - AI output: Changed the hook's date call from TZ=Asia/Almaty to the fixed POSIX offset TZ=UTC-5 (= UTC+5, Astana), which needs no tz database.
 - Team decision: Accepted.
 - Verification: Before: hook printed 09:06 while the clock showed 14:30 (+0500). After: running the hook prints 14:31, matching the system clock; script still LF and mode 100755.
+
+## 7 · Dec 4 ~13:50 (logged late; the package files carry a 13:53 timestamp, before entry 4) · GreenTech — Recycling Collection Planner · Captain · Claude (claude.ai)
+- Prompt (summary): Prepare an instruction package for Claude Code so it can work on the hackathon on its own: a CLAUDE.md with the hard rules, deadlines, checkpoint submission policy and AI-log protocol; the official EN case guide converted to Markdown; the extra rules from the regulation and memo; a STATE.md memory file; a local AI-log file; and a SessionStart hook that re-injects the state after compaction.
+- AI output: farad-cc.zip with CLAUDE.md, docs/CASE_GUIDE_EN.md, docs/RULES_EXTRA.md, memory/STATE.md, memory/AI_LOG_LOCAL.md, .claude/settings.json and .claude/hooks/restore-state.sh.
+- Team decision: Accepted; installed into the repo with Claude Code (entry 4). Two defects in the hook were fixed afterwards (entries 5 and 6).
+- Verification: Claude Code read every file before committing and found (1) the .sh would be checked out with CRLF under core.autocrlf=true and break bash — fixed with .gitattributes; (2) TZ=Asia/Almaty printed UTC on Git Bash — fixed with TZ=UTC-5. In the 14:39 session the hook fired at startup and printed "14:39 Astana" while `date -u` gave 09:39 UTC (= 14:39 UTC+5): correct. The GreenTech numbers in CLAUDE.md §4 (site table A–D, 4 control runs, 45/35 comparison, fleet 30/20 + 45/35, breakdown to 25 min) were cross-checked against docs/CASE_GUIDE_EN.md and match.
