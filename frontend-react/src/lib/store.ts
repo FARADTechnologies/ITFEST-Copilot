@@ -333,12 +333,6 @@ function request(tab: CalcTab): { path: string; body: unknown } {
   return { path: "/api/plan", body: { sites: st.sites.map(sitePayload), limits: limitsPayload(st.limits) } };
 }
 
-/** The current shift for POST /api/speech, which speaks the planner's own answer for it. */
-export function speechBody(tab: "single" | "fleet"): Record<string, unknown> {
-  const { body } = request(tab);
-  return { kind: tab, ...(body as Record<string, unknown>) };
-}
-
 function toView(tab: CalcTab, data: unknown) {
   if (tab === "single") return singleView(data as PlanResponse | ReplanResponse);
   if (tab === "fleet") return fleetView(data as FleetResponse);

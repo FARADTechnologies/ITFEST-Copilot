@@ -14,9 +14,6 @@ Endpoints
   POST /api/plan            {sites, limits}                    -> plan, baseline, comparison
   POST /api/replan          {sites, limits, serviced}          -> replanning after serviced sites
   POST /api/fleet/plan      {sites, vehicles, completed?}      -> joint, sequential, ID-order plans
-  GET  /api/speech          whether spoken instructions use ElevenLabs on this server
-  POST /api/speech          {kind: "single"|"fleet", ...shift} -> the planner's answer as MP3
-                            (ElevenLabs proxy, key only in the server environment; see speech.py)
 
 Pages
   GET  /                    React dashboard (frontend/dist, built from frontend-react/);
@@ -30,7 +27,7 @@ from pathlib import Path
 from typing import Any
 
 from fastapi import FastAPI, Request
-from fastapi.responses import FileResponse, JSONResponse, Response
+from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
 from .fleet import compare_fleet
@@ -44,7 +41,6 @@ from .models import (
     to_jsonable,
 )
 from .planner import compare, replan
-from . import speech
 
 ROOT = Path(__file__).resolve().parents[1]
 DATA_DIR = ROOT / "data"
@@ -146,30 +142,6 @@ async def fleet_endpoint(request: Request) -> dict[str, Any]:
             "summary": list(cmp.summary),
         },
     }
-
-
-@app.get("/api/speech")
-def speech_status() -> dict[str, Any]:
-    cfg = speech.config()
-    return {"elevenlabs": cfg.enabled, "voice_id": cfg.voice_id, "model_id": cfg.model_id}
-
-
-@app.post("/api/speech")
-async def speech_endpoint(request: Request):
-    """Speak the planner's own answer for the given shift; never text chosen by the client."""
-    body = await _body(request)
-    text = speech.sentence(body)
-    client = request.client.host if request.client else "unknown"
-    try:
-        audio, cached = await speech.synthesize(text, client)
-    except speech.SpeechError as exc:
-        # The sentence comes back so the dashboard can read it with the browser's own voice.
-        return JSONResponse(status_code=exc.status, content={"text": text, "error": exc.message})
-    return Response(
-        content=audio,
-        media_type="audio/mpeg",
-        headers={"X-Speech-Text": text, "X-Speech-Cache": "hit" if cached else "miss", "Cache-Control": "no-store"},
-    )
 
 
 @app.middleware("http")

@@ -85,36 +85,6 @@ buttons, or make the same changes by hand) and read the green "Result matches th
 guide" line. On *Two vehicles*, the test shift's breakdown step does the same for the
 breakdown.
 
-## Spoken instructions and the hosted demo (optional)
-
-*Read aloud* next to each plan headline speaks the planner's answer for the driver
-("Send the truck to A, then B. 2 urgent sites, 50 kilograms, 35 minutes.").
-
-- `POST /api/speech` is a small server-side proxy to the ElevenLabs text-to-speech API
-  (`backend/speech.py`). It takes the same shift as the planning endpoints plus
-  `"kind": "single"` or `"fleet"`, runs the planner and speaks **the planner's own
-  sentence**; text sent by the client is never spoken, so nobody can spend the speech quota
-  on other text. Clips are cached per sentence; new clips are limited to 30 per client per
-  10 minutes. `GET /api/speech` says whether ElevenLabs is configured (never the key).
-- The API key lives only in the server environment: `ELEVENLABS_API_KEY` (optional
-  `ELEVENLABS_VOICE_ID`, `ELEVENLABS_MODEL_ID`). Locally, copy `.env.example` to `.env`
-  (git-ignored). Without a key, or if ElevenLabs fails, the endpoint returns the sentence
-  with HTTP 503/502 and the dashboard reads it with the browser's built-in voice, so the
-  app needs no paid service.
-- **Railway**: `Dockerfile` + `railway.json` deploy the same app (API, both dashboards,
-  speech proxy; health check `/api/health`). Deploy with the Railway CLI after `railway login`:
-
-```
-railway init --name farad-collection-planner
-railway add --service app
-railway up --service app --detach
-railway domain --service app
-```
-
-  Then set the key as a service variable in the Railway dashboard (Variables tab) or with
-  `railway variables --service app --set "ELEVENLABS_API_KEY=<your key>"`; the service
-  restarts with it. Never commit the key.
-
 ## API
 
 With the server running, open http://127.0.0.1:8000/docs: every endpoint can be tried
@@ -126,7 +96,6 @@ paste into a request body.
 | `POST /api/plan` | `{"sites": [...], "limits": {"capacity_kg": 50, "time_limit_min": 35}}` | exact plan, greedy baseline, comparison, deferred sites with explanations |
 | `POST /api/replan` | `{"sites": [...], "limits": {...}, "serviced": ["A"]}` | spent load/time, remaining limits, excess, new plan for the remaining sites |
 | `POST /api/fleet/plan` | `{"sites": [...], "vehicles": [{"id": "V1", "capacity_kg": 30, "time_limit_min": 20}, {...}], "completed": [{"vehicle": "V1", "site": "A"}]}` | joint (C), sequential (B) and ID-order (A) plans, per-vehicle load and time, comparison |
-| `POST /api/speech` | the body of `/api/plan`, `/api/replan` or `/api/fleet/plan` plus `"kind": "single"` or `"fleet"` | the planner's instruction as MP3 (ElevenLabs), or `{text, error}` with 503/502 for the browser voice |
 | `GET /api/defaults` | — | `data/sites.json`, `data/limits.json`, `data/fleet.json` |
 
 A site row is `{"id", "name", "material", "fill_pct", "load_kg", "round_trip_min"}`
@@ -290,8 +259,7 @@ To repeat one row by hand, for example S1-R3:
 - `backend/main.py` — FastAPI endpoints listed above; serves the dashboard at `/`.
 - `frontend-react/` — dashboard v2 source; `frontend/dist` — its committed build;
   `frontend/` — plain dashboard (`/classic`). See [Dashboard](#dashboard); `run.py` starts it.
-- `backend/speech.py` — ElevenLabs proxy for spoken instructions; `Dockerfile`, `railway.json` — hosted demo.
-- `tests/` — 120 tests, including random-shift cross-checks of both planners against an
+- `tests/` — 113 tests, including random-shift cross-checks of both planners against an
   independent brute force (400 single-vehicle and 300 two-vehicle shifts).
 
 - `experiment/` — comparative experiment: 4 shifts × 3 runs × 3 modes against an
@@ -299,9 +267,6 @@ To repeat one row by hand, for example S1-R3:
 
 ## Sources
 
-- Optional services (added Dec 4): [ElevenLabs](https://elevenlabs.io/) text-to-speech API for
-  *Read aloud* (needs the team's own key; without it the browser voice is used) and
-  [Railway](https://railway.com/) for the hosted demo. Neither is needed to run the app.
 - [FastAPI](https://fastapi.tiangolo.com/), [uvicorn](https://www.uvicorn.org/),
   [pytest](https://pytest.org/), [httpx](https://www.python-httpx.org/) — installed from
   `requirements.txt`.

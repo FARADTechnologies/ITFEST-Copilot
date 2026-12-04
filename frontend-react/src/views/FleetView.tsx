@@ -2,7 +2,6 @@ import { CircleCheck, Truck } from "lucide-react";
 import { useMemo } from "react";
 import { Banner, Chip, LoadBar, Panel, SiteChip, type Segment } from "@/components/bits";
 import { DepotMap, type MapSite } from "@/components/DepotMap";
-import { SpeakButton } from "@/components/SpeakButton";
 import { CollectedList, ErrorList, ExpectBox, NumberField, ScenarioSelect, Section, SitesEditor, StaleBanner } from "@/components/inputs";
 import { CalculatedFrom, Details, Formula, OperationLog, RunLane, Stat, StopSentence, WhyButton } from "@/components/results";
 import { findRow, fmt, joinIds, stripLead, UNIT } from "@/lib/model";
@@ -178,10 +177,7 @@ function Hero({ v }: { v: FV }) {
   return (
     <section className="grid overflow-hidden rounded-lg border bg-card lg:grid-cols-[minmax(0,1.12fr)_minmax(0,1fr)]">
       <div className="min-w-0 p-6">
-        <div className="mb-3 flex items-center justify-between gap-3">
-          <p className="text-sm text-muted-foreground">{v.completed.length ? "Re-planned after collected sites" : "Joint dispatch plan"}</p>
-          <SpeakButton tab="fleet" />
-        </div>
+        <p className="mb-3 text-sm text-muted-foreground">{v.completed.length ? "Re-planned after collected sites" : "Joint dispatch plan"}</p>
         <div className="space-y-2.5">
           {v.joint.runs.map((r, i) => (
             <VehicleLine key={r.vehicle} run={r} index={i} v={v} />
