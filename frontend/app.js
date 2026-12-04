@@ -278,6 +278,7 @@ const S = {
   // snap/summary: inputs and result of the last valid calculation, for before -> after in the log.
   single: { scenario: 'start', sites: [], limits: { capacity_kg: '50', time_limit_min: '35' }, completed: [], snap: null, summary: null },
   fleet: { scenario: 'case', sites: [], vehicles: [], completed: [], snap: null, summary: null },
+  compare: { scenario: 'cmp45', sites: [], limits: { capacity_kg: '45', time_limit_min: '35' }, completed: [], snap: null, summary: null },
   log: [],
 };
 
@@ -285,6 +286,7 @@ const S = {
 const R = {
   single: { last: null, errors: [], token: 0, timer: null, ghost: null, errSig: '' },
   fleet: { last: null, errors: [], token: 0, timer: null, ghost: null, errSig: '' },
+  compare: { last: null, errors: [], token: 0, timer: null, errSig: '' },
 };
 
 /* ---------------------------------------------------------- persistence -- */
@@ -1008,6 +1010,15 @@ function deferredPanel(v) {
   </div>`;
 }
 
+function baselineNote(v) {
+  if (!v.baseline || !v.comparison) return '';
+  const b = v.baseline;
+  const same = v.comparison.equal;
+  return `<div class="panel"><div class="note-line">${icon('info', 'i-sm')}
+    <span>Simple baseline (ID order): ${esc(joinIds(b.selected))}, ${b.urgent_count} urgent, ${fmt(b.total_weight)} kg, ${fmt(b.total_time)} min. ${same ? 'Same result as the planner.' : `The planner serves ${v.comparison.urgent_gain >= 0 ? '+' : ''}${v.comparison.urgent_gain} urgent, ${Number(v.comparison.weight_gain) >= 0 ? '+' : ''}${fmt(v.comparison.weight_gain)} kg.`}</span>
+    <button class="btn btn-quiet-accent btn-sm" data-action="open-compare">Compare these inputs</button></div></div>`;
+}
+
 function renderSingleResults() {
   const el = $('#single-results');
   const r = R.single;
@@ -1026,7 +1037,8 @@ function renderSingleResults() {
     ${blockedBanner(v)}
     ${kpiStrip(v, r.ghost)}
     ${routePanel(v)}
-    ${deferredPanel(v)}`;
+    ${deferredPanel(v)}
+    ${baselineNote(v)}`;
   renderExpect('single');
 }
 
@@ -1496,6 +1508,249 @@ function applyBreakdown(tab, breakdown) {
   recalc(tab, { kind: 'scenario', title: `Applied the breakdown: ${[...done, ...changes].join('; ')}` });
 }
 
+/* ------------------------------------------------------------- compare -- */
+
+const COMPARE_SCENARIOS = [
+  {
+    id: 'cmp45', group: 'Case guide', label: '45 kg, 35 min: planner beats baseline',
+    note: 'The case guide’s comparison: the baseline fills up on A and misses two urgent sites.',
+    limits: [45, 35],
+    checks: [{
+      when: { kg: 45, min: 35, completed: [] },
+      text: 'Baseline A+D (1 urgent); planner B+C (2 urgent).',
+      pass: (v) => sameList(v.baseline.selected, ['A', 'D']) && v.baseline.urgent_count === 1
+        && sameList(v.plan.selected, ['B', 'C']) && v.plan.urgent_count === 2,
+    }],
+  },
+  {
+    id: 'equal', group: 'Case guide', label: '50 kg, 35 min: both methods equal',
+    note: 'A shift where the simple rule already finds the best run.',
+    limits: [50, 35],
+    checks: [{
+      when: { kg: 50, min: 35, completed: [] },
+      text: 'Both take A+B: 2 urgent, 50 kg, 35 min.',
+      pass: (v) => v.comparison.equal === true && sameList(v.plan.selected, ['A', 'B']),
+    }],
+  },
+  {
+    id: 'from-single', group: 'Your inputs', label: 'Sites and limits from the One vehicle tab',
+    note: 'A copy of the One vehicle inputs, without completed sites. Edits here do not change that tab.',
+    limits: null,
+    checks: [],
+  },
+];
+
+function compareCheck(tab) {
+  const st = S[tab];
+  const sc = scenarioById(COMPARE_SCENARIOS, st.scenario);
+  if (!sc.checks.length) return { sc, check: null, why: '' };
+  if (!sitesMatchCase(st.sites)) return { sc, check: null, why: 'Sites differ from the case guide table, so no expected values apply.' };
+  const kg = toValue(st.limits.capacity_kg);
+  const min = toValue(st.limits.time_limit_min);
+  const check = sc.checks.find((c) => c.when.kg === kg && c.when.min === min) || null;
+  return { sc, check, why: check ? '' : 'Limits were changed after loading this scenario, so no expected values apply.' };
+}
+
+function compareView(data) {
+  return {
+    sitesIn: data.input.sites,
+    completed: [],
+    limits: { kg: Number(data.input.limits.capacity_kg), min: Number(data.input.limits.time_limit_min) },
+    plan: data.plan,
+    baseline: data.baseline,
+    comparison: data.comparison,
+  };
+}
+
+function renderCompareInputs() {
+  const st = S.compare;
+  $('#compare-inputs').innerHTML = `
+    <div class="panel">
+      <div class="panel-head">
+        <h2>Shift inputs</h2>
+        <div class="head-actions">
+          <button class="btn btn-primary btn-sm" data-action="calc" data-tab="compare">${icon('refresh', 'i-sm')}Calculate</button>
+        </div>
+      </div>
+      <div class="section">
+        <label class="field-label" for="compare-scenario">Scenario</label>
+        <select id="compare-scenario" class="select" data-scenario-select="compare">${scenarioOptions(COMPARE_SCENARIOS, st.scenario)}</select>
+        <div id="compare-expect"></div>
+      </div>
+      <div class="section">
+        <div class="section-head"><h3>Vehicle limits</h3></div>
+        <div class="limits">
+          ${numField('Weight limit', 'kg', 'limits.capacity_kg', st.limits.capacity_kg)}
+          ${numField('Time limit', 'min', 'limits.time_limit_min', st.limits.time_limit_min)}
+        </div>
+      </div>
+      <div class="section section-flush">
+        <div class="section-head">
+          <h3>Sites<span class="count">${st.sites.length}</span></h3>
+          <button class="btn btn-ghost btn-sm" data-action="add-site" data-tab="compare">${icon('plus', 'i-sm')}Add site</button>
+        </div>
+        ${sitesTable('compare', st.sites)}
+      </div>
+      <div id="compare-errors" class="errors-slot"></div>
+      <div class="panel-foot">The baseline is the case guide’s simple rule: visit sites in ID order and take the next one if both remaining limits allow it.</div>
+    </div>`;
+  renderExpect('compare');
+  applyErrors('compare');
+}
+
+/** The baseline's decisions, one site at a time, from the same rows the API used. */
+function baselineTrace(sites, limits) {
+  const ordered = [...sites].sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
+  const eps = 1e-9;
+  let w = 0;
+  let t = 0;
+  return ordered.map((s) => {
+    const nw = w + Number(s.load_kg);
+    const nt = t + Number(s.round_trip_min);
+    const okW = nw <= limits.kg + eps;
+    const okT = nt <= limits.min + eps;
+    if (okW && okT) {
+      w = nw;
+      t = nt;
+      return { s, taken: true, text: `Taken: now ${fmt(w)} of ${fmt(limits.kg)} kg, ${fmt(t)} of ${fmt(limits.min)} min` };
+    }
+    const why = [
+      okW ? '' : `weight ${fmt(nw)} > ${fmt(limits.kg)} kg`,
+      okT ? '' : `time ${fmt(nt)} > ${fmt(limits.min)} min`,
+    ].filter(Boolean).join(' and ');
+    return { s, taken: false, text: `Skipped: ${why}` };
+  });
+}
+
+function methodPanel(title, sub, plan, v, mark, extraHtml) {
+  const byId = Object.fromEntries(v.sitesIn.map((s) => [s.id, s]));
+  const sel = plan.selected.map((id) => byId[id]).filter(Boolean);
+  const segs = (key) => sel.map((s) => ({ id: s.id, value: Number(s[key]), kind: 'plan' }));
+  const chips = plan.selected.length
+    ? plan.selected.map((id) => `<span class="pc-site${mark.has(id) ? ` ${mark.cls}` : ''}" data-site="${esc(id)}">${siteChip(id, 'is-plan')}</span>`).join('')
+    : '<span class="muted">no sites</span>';
+  return `<div class="panel method">
+    <div class="panel-head"><h2>${esc(title)}</h2><span class="head-meta">${esc(sub)}</span></div>
+    <div class="method-body">
+      <div class="method-pick"><span class="pc-sites">${chips}</span><span class="method-total">${plan.urgent_count} urgent, ${fmt(plan.total_weight)} kg, ${fmt(plan.total_time)} min</span></div>
+      <div class="veh-bar">
+        <div class="veh-bar-head"><span>${icon('weight', 'i-xs')}Weight</span><span><b>${fmt(plan.total_weight)}</b> of ${fmt(v.limits.kg)} kg</span></div>
+        ${loadBar({ limit: v.limits.kg, segments: segs('load_kg'), ghost: null, unit: 'kg' })}
+      </div>
+      <div class="veh-bar">
+        <div class="veh-bar-head"><span>${icon('clock', 'i-xs')}Time</span><span><b>${fmt(plan.total_time)}</b> of ${fmt(v.limits.min)} min</span></div>
+        ${loadBar({ limit: v.limits.min, segments: segs('round_trip_min'), ghost: null, unit: 'min' })}
+      </div>
+    </div>
+    ${extraHtml}
+  </div>`;
+}
+
+function renderCompareResults() {
+  const el = $('#compare-results');
+  const r = R.compare;
+  const last = r.last;
+  applyErrors('compare');
+  if (!last) {
+    el.innerHTML = r.offline ? staleBanner('compare') : `<div class="panel"><div class="empty"><span class="empty-icon">${icon('info')}</span><h3>${r.errors.length ? 'No valid result yet' : 'Waiting for the first calculation'}</h3><p>${r.errors.length ? `Fix ${esc(humanField('compare', r.errors[0].field))}: ${esc(r.errors[0].message)}` : 'Results appear here as soon as the inputs are valid.'}</p></div></div>`;
+    renderExpect('compare');
+    return;
+  }
+  const v = last.view;
+  const c = v.comparison;
+  const onlyPlanner = new Set(v.plan.selected.filter((id) => !v.baseline.selected.includes(id)));
+  onlyPlanner.cls = 'is-key';
+  const onlyBaseline = new Set(v.baseline.selected.filter((id) => !v.plan.selected.includes(id)));
+  onlyBaseline.cls = 'is-extra';
+
+  const trace = baselineTrace(v.sitesIn, v.limits);
+  const traceOk = sameList(trace.filter((x) => x.taken).map((x) => x.s.id), v.baseline.selected);
+  const traceHtml = traceOk ? `<ol class="trace">${trace.map((x) => `
+      <li class="${x.taken ? 'is-taken' : 'is-skipped'}" data-site="${esc(x.s.id)}">
+        ${siteChip(x.s.id, x.taken ? 'is-plan' : '')}
+        <span class="trace-nums">${fmt(x.s.load_kg)} kg, ${fmt(x.s.round_trip_min)} min</span>
+        <span class="trace-text">${esc(x.text)}</span>
+      </li>`).join('')}</ol>` : '';
+
+  const deferred = (v.plan.deferred || []).filter((d) => d.urgent);
+  const n = v.sitesIn.length;
+  const plannerExtra = `<div class="method-note">
+      <p>Checks all 2<sup>${n}</sup> = ${2 ** n} combinations of the ${n} sites and ranks them: most urgent sites, then most weight, then shortest time, then alphabetically first IDs.</p>
+      ${deferred.length ? `<ul class="method-deferred">${deferred.map((d) => `<li data-site="${esc(d.id)}">${siteChip(d.id, 'is-miss')}<span>${esc(stripLead(d.explanation[0], d.id))}</span></li>`).join('')}</ul>` : '<p class="muted">Every urgent site is in the plan.</p>'}
+    </div>`;
+
+  const stat = (label, value, unit, note) => `<div class="kpi">
+      <div class="kpi-label">${label}</div>
+      <div class="kpi-value"><span class="big">${value}</span><span class="of">${unit}</span></div>
+      <div class="kpi-foot"><span>${note}</span></div>
+    </div>`;
+  const sign = (x) => (x > 0 ? '+' : x < 0 ? '−' : '±');
+  const ug = Number(c.urgent_gain);
+  const wg = Number(c.weight_gain);
+  const td = Number(c.time_diff);
+
+  el.classList.toggle('is-stale', !!r.errors.length || !!r.offline);
+  el.innerHTML = `
+    ${staleBanner('compare')}
+    ${calcFromBar('compare', last)}
+    <div class="verdict-strip ${c.equal ? 'is-same' : 'is-diff'}">
+      ${icon(c.equal ? 'checkCircle' : 'sparkle', 'i-sm')}<div><b>${c.equal ? 'Both methods choose the same run.' : 'The planner beats the baseline on this shift.'}</b> ${esc(c.summary)}</div>
+    </div>
+    <div class="kpis">
+      ${stat('Urgent sites, planner minus baseline', `${sign(ug)}${Math.abs(ug)}`, '', `${v.plan.urgent_count} vs ${v.baseline.urgent_count}`)}
+      ${stat('Weight collected, difference', `${sign(wg)}${fmt(Math.abs(wg))}`, 'kg', `${fmt(v.plan.total_weight)} vs ${fmt(v.baseline.total_weight)} kg`)}
+      ${stat('Trip time, difference', `${sign(td)}${fmt(Math.abs(td))}`, 'min', `${fmt(v.plan.total_time)} vs ${fmt(v.baseline.total_time)} min, within the ${fmt(v.limits.min)} min limit`)}
+    </div>
+    <div class="cmp-cols">
+      ${methodPanel('Baseline', 'ID order, take a site if both limits allow', v.baseline, v, onlyBaseline, traceHtml)}
+      ${methodPanel('Planner', 'exact search, urgent sites first', v.plan, v, onlyPlanner, plannerExtra)}
+    </div>`;
+  renderExpect('compare');
+}
+
+TABS.compare = {
+  request: (st) => ({
+    path: '/api/plan',
+    body: {
+      sites: st.sites.map(sitePayload),
+      limits: { capacity_kg: toValue(st.limits.capacity_kg), time_limit_min: toValue(st.limits.time_limit_min) },
+    },
+  }),
+  view: compareView,
+  renderInputs: renderCompareInputs,
+  renderResults: renderCompareResults,
+  scenarios: () => COMPARE_SCENARIOS,
+  check: compareCheck,
+  snapshot: (st) => ({
+    limits: { capacity_kg: String(st.limits.capacity_kg).trim(), time_limit_min: String(st.limits.time_limit_min).trim() },
+    sites: rowsSnapshot(st.sites),
+    completed: [],
+  }),
+  diff: (a, b) => [...diffFields(a.limits, b.limits, LIMIT_FIELDS), ...diffSites(a.sites, b.sites, new Set())],
+  summary: (v) => ({
+    plan: `${joinIds(v.plan.selected)} (baseline ${joinIds(v.baseline.selected)})`,
+    urgent: v.plan.urgent_count,
+    weight: Number(v.plan.total_weight),
+    time: Number(v.plan.total_time),
+  }),
+  load: (tab, id, cause = null) => {
+    const sc = scenarioById(COMPARE_SCENARIOS, id);
+    const st = S[tab];
+    st.scenario = sc.id;
+    if (sc.id === 'from-single') {
+      st.sites = S.single.sites.map((r) => siteRow(r));
+      st.limits = { ...S.single.limits };
+    } else {
+      st.sites = (S.defaults ? S.defaults.sites : CASE_SITES).map(siteRow);
+      st.limits = { capacity_kg: String(sc.limits[0]), time_limit_min: String(sc.limits[1]) };
+    }
+    st.completed = [];
+    TABS[tab].renderInputs();
+    recalc(tab, cause || { kind: 'scenario', title: `Loaded scenario ${sc.label}` });
+  },
+  loadDefault: (tab, cause) => TABS.compare.load(tab, 'cmp45', cause),
+};
+
 /* ------------------------------------------------------- hover linking -- */
 
 let hoverId = null;
@@ -1599,6 +1854,7 @@ document.addEventListener('click', (e) => {
   if (!btn) return;
   if (btn.dataset.action === 'reset') { resetAll(); return; }
   if (btn.dataset.action === 'clear-log') { S.log = []; renderLog(); save(); return; }
+  if (btn.dataset.action === 'open-compare') { showTab('compare'); TABS.compare.load('compare', 'from-single'); return; }
   const tab = btn.dataset.tab;
   const action = btn.dataset.action;
   if (action === 'calc') recalc(tab, { kind: 'calc' });

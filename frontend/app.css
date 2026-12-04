@@ -644,3 +644,36 @@ code { font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; font-siz
 .nm-stack .sub { font-size: 12px; color: var(--ink-3); }
 .site-cell .badge { flex: none; }
 .veh-table .site-cell .nm { min-width: 0; }
+
+/* ---------- compare ---------- */
+
+.verdict-strip {
+  display: flex; gap: 10px; align-items: flex-start;
+  padding: 12px 16px; border-radius: var(--radius);
+  font-size: 13px; line-height: 19px;
+}
+.verdict-strip .i { margin-top: 2px; }
+.verdict-strip b { font-weight: 600; }
+.verdict-strip.is-diff { background: var(--accent-wash); border: 1px solid var(--accent-line); color: var(--accent-deep); }
+.verdict-strip.is-same { background: var(--surface); border: 1px solid var(--line); color: var(--ink-2); }
+.cmp-cols { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; align-items: start; }
+.method-body { display: grid; gap: 12px; padding: 14px 16px; }
+.method-pick { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.method-total { margin-left: auto; font-weight: 600; font-size: 13px; }
+.trace { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--line); }
+.trace li {
+  display: grid; grid-template-columns: 22px 88px 1fr; gap: 10px; align-items: center;
+  padding: 8px 16px; border-bottom: 1px solid var(--line); font-size: 12.5px;
+}
+.trace li:last-child { border-bottom: 0; }
+.trace li.is-linked { background: var(--accent-wash); }
+.trace-nums { color: var(--ink-3); white-space: nowrap; }
+.trace .is-taken .trace-text { color: var(--ink); }
+.trace .is-skipped .trace-text { color: var(--amber-ink); }
+.method-note { padding: 12px 16px; border-top: 1px solid var(--line); font-size: 12.5px; line-height: 18px; color: var(--ink-2); }
+.method-note p + p, .method-note p + ul { margin-top: 8px; }
+.method-deferred { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.method-deferred li { display: grid; grid-template-columns: 22px 1fr; gap: 10px; align-items: start; }
+.method-deferred li.is-linked { background: var(--accent-wash); border-radius: 6px; }
+.note-line .btn { margin-left: auto; }
+@media (max-width: 1280px) { .cmp-cols { grid-template-columns: 1fr; } }
