@@ -22,8 +22,7 @@ const KEY = "farad.collection-planner.lang";
 
 function initial(): Lang {
   try {
-    const saved = localStorage.getItem(KEY) as Lang | null;
-    if (saved && saved in DICTS) return saved;
+    void KEY; // FARAD: always open in English; the menu switch changes it for this visit
   } catch {
     /* storage disabled */
   }

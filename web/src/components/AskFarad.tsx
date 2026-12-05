@@ -51,7 +51,7 @@ export async function toggleAssistant() {
 }
 
 export function AskFarad() {
-  const on = useAssistantOn();
+  const on = true; // FARAD: the Ask FARAD button is always visible; without a key the panel says so
   const context = useStore((s) => (s.tab === "checks" ? null : (s.rt[s.tab].last?.data ?? null)));
   const [open, setOpen] = useState(false);
   const [q, setQ] = useState("");
@@ -71,13 +71,9 @@ export function AskFarad() {
       });
       const data = await r.json().catch(() => null);
       if (r.ok && data?.available) setAnswer(data.answer);
-      else {
-        setOpen(false);
-        unavailable();
-      }
+      else setAnswer("Assistant unavailable: no Gemini key is configured on the server.");
     } catch {
-      setOpen(false);
-      unavailable();
+      setAnswer("Assistant unavailable: the server cannot be reached.");
     } finally {
       setBusy(false);
     }
