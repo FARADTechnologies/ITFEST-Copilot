@@ -1,4 +1,6 @@
 import { ArrowRightLeft, Check, Command as CmdIcon, Ellipsis, ListChecks, PanelsTopLeft, Presentation, RotateCcw, Truck } from "lucide-react";
+import { AskFarad, toggleAssistant, useAssistantOn } from "@/components/AskFarad";
+import { MessageCircleQuestion } from "lucide-react";
 import { AnimatePresence, LayoutGroup, motion, MotionConfig } from "motion/react";
 import { DropdownMenu, Tooltip } from "radix-ui";
 import { useEffect, useLayoutEffect, useRef, type ReactNode } from "react";
@@ -57,6 +59,7 @@ export default function App() {
         </div>
         <CommandMenu />
         <Presenter />
+        <AskFarad />
         <Toaster
           theme={theme}
           position="bottom-right"
@@ -178,6 +181,7 @@ function NavItem({ tab, active, icon, label, badge }: { tab: TabId; active: bool
 function MoreMenu() {
   const t = useT();
   const lang = useLang();
+  const assistantOn = useAssistantOn();
   const jump = useRef(false);
   const cur = LANGS.find((l) => l.id === lang)!;
   const item = "flex cursor-pointer items-center gap-3 rounded-sm px-2.5 py-2 text-[13.5px] outline-none data-[highlighted]:bg-surface-2";
@@ -206,6 +210,9 @@ function MoreMenu() {
         >
           <DropdownMenu.Item onSelect={() => (jump.current = true)} className={item}>
             <CmdIcon className="size-4 text-muted" /> <span className="flex-1">{t("hdr.search")}</span> <Kbd>Ctrl K</Kbd>
+          </DropdownMenu.Item>
+          <DropdownMenu.Item onSelect={() => void toggleAssistant()} className={item}>
+            <MessageCircleQuestion className="size-4 text-muted" /> <span className="flex-1">Ask FARAD assistant</span> <span className="text-[11px] text-muted">{assistantOn ? "On" : "Off"}</span>
           </DropdownMenu.Item>
           <DropdownMenu.Separator className="my-1 h-px bg-line" />
           <DropdownMenu.Label className="px-2.5 pt-1.5 pb-1 text-[11px] font-medium text-faint">{t("hdr.language")}</DropdownMenu.Label>
