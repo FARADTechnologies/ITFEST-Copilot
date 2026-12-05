@@ -30,6 +30,7 @@ from fastapi import FastAPI, Request
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
+from .assistant import router as assistant_router
 from .fleet import compare_fleet
 from .models import (
     FieldError,
@@ -54,6 +55,7 @@ app = FastAPI(
     description="Team FARAD · GreenTech · Co-Pilot Hackathon Final, IT FEST Astana 2026",
     version="0.2.0",
 )
+app.include_router(assistant_router)  # optional "Ask FARAD", off unless GEMINI_API_KEY is set
 
 
 def _errors(errors: list[FieldError], status: int = 422) -> JSONResponse:
