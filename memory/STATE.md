@@ -19,7 +19,8 @@ Win (top 3) Student League with a flawless GreenTech "Recycling Collection Plann
 - [ ] 03 by Dec 5 12:00 — final tag + all materials
 - [ ] 04 Dec 5 12:00–14:00 — pitch (check slot)
 
-## Done (as of Dec 5 01:15) — 113 tests green (`python -m pytest`)
+## Done (as of Dec 5 09:25) — 113 tests green (`python -m pytest`)
+- Morning fixes (Captain's prompt, Dec 5 08:12–09:25, AI log #26): strategy chat named as Claude (claude.ai) instead of a human-adviser title everywhere (c80c9ec; test renamed `test_r3_from_the_r2_plan_c_gives_the_strategy_chat_count_for_b`), both contribution texts in brief §8 / slide 6 / pitch 4:20–5:00 + Q10 (8264096), walkthrough moved to `..\FARAD_private\` and the chat-notes file deleted (935926a), PDFs re-exported: brief 5 A4 pages, slides 6 (09a8f62), site AI log 15 → 25.
 - Data: data/sites.json (A–D), data/limits.json (50/35), data/fleet.json (shifts `case` + breakdown, `own-urgent`, `own-weight`).
 - backend/models.py: validation with field paths, Decimal quantities, Vehicle, CompletedTrip, parse_shift / parse_serviced / parse_fleet, to_jsonable.
 - backend/planner.py: exact single-vehicle plan, greedy baseline, compare, mark_serviced, replan, deferred-site explanations.
@@ -33,7 +34,7 @@ Win (top 3) Student League with a flawless GreenTech "Recycling Collection Plann
 - README (cp2): setup, run table, endpoint table with example bodies, demo data table, control-run table (input → expected → test name, `python -m pytest -k control_run -v`), two-vehicle shift + breakdown (CLI `--shift case`, test selector, output excerpt). Examples checked against the real API.
 - Tests: control runs 1–4, 45/35 + equal shift, validation, replan, fleet case + breakdown + own shift, tie-breaks, API; brute-force cross-checks (400 single, 300 fleet random shifts); mutation check of fleet tests done.
 - Commits: 8497d47 (red tests), 792772f (planner), c9cc4c3 (fleet + API), 3f70d16 (tie-break + process rule), fbc6a79 (README for cp2) = **tag cp2** (annotated, pushed). UI commits (author Kənan): 523dbb1 (authorship rule), b8a69fb, 256ab57, 150bbd6, deedbb8, cc4e3c8, 8063391, 4a34422 + docs commit.
-- Site AI log: #1–#15 saved on the site (count 15). **#16–#25 pending** (site log closed until 09:00): paste from docs/AI_LOG_TO_SAVE.md in number order, count must go 15 → 25. Local log memory/AI_LOG_LOCAL.md has #1–#25 (#18 = overnight prompt; #19–#25 = strategy-chat entries A–G (the Captain's notes from the claude.ai chat, merged; the notes file was deleted on Dec 5), numbered after #18 as the Captain asked, so not chronological; #4–#7 marked setup). **Next entry = #26.** Site form: expand "AI log", scroll until "Add entry" is visible, click it, fill fields.
+- Site AI log: **#1–#25 saved, site count 25** (#16–#25 on Dec 5 09:17–09:21, verified after reload, no duplicates; #16 Kənan, the rest incl. #22 Captain). Saved entries cannot be edited or deleted on the site (no controls); #14/#15 there still use the old human-adviser title for the strategy chat (corrected in the repository and in #26). Local log memory/AI_LOG_LOCAL.md has #1–#26 (#18 = overnight prompt; #19–#25 = strategy-chat entries A–G, numbered after #18 as the Captain asked, so not chronological; #4–#7 marked setup; **#26 = morning fixes, local only, not on the site yet** — block ready in docs/AI_LOG_TO_SAVE.md). **Next entry = #27.** Site form: expand "AI log", click "Add entry", fill fields; prompt field starts "#N · date ·".
 
 ## Decisions
 - AI-log policy (organizers, Dec 4, CLAUDE.md §5): log prompts that set direction, make decisions or check/correct AI output; skip trivial confirmations ("yes", "continue") and slash commands.
@@ -66,7 +67,7 @@ Win (top 3) Student League with a flawless GreenTech "Recycling Collection Plann
 1. Read the overnight report below; open docs/PROJECT_BRIEF.pdf (5 pages) and docs/FARAD_slides.pdf (6 slides).
 2. Done (Dec 5 morning, 8264096): both members' contribution texts are in the brief §8, slide 6 and the pitch closing (now 4:20–5:00) + question 10. Re-export after any doc change: `python docs/tools/build_docs.py brief` and `... slides` (any Python with `pip install playwright markdown pypdf segno`; uses installed Chrome).
 3. Done: AI-log #22 (UI review and redesign) is the Captain's (Captain, Dec 5).
-4. After 09:00: save AI-log #16–#25 on the site from docs/AI_LOG_TO_SAVE.md (count 15 → 25). If more prompts are logged in the morning, update "25 entries" in the brief §7 and slide 6 footer, re-export.
+4. Done 09:21: AI-log #16–#25 saved on the site (count 25 after reload). If #26 or later entries are saved, update "25 entries" in the brief §7 and the slide 6 footer and re-export before 12:00.
 5. Rehearse with Presenter mode: `python run.py` → Reset to starting data → `P`; → / Space / PageDown next, ← back, Esc exit. Time the script (5:00).
 6. Record the backup video (≤ 3 min) with the same tour (e.g. Win+Alt+R Game Bar or OBS); add its link to CP03.
 7. Done (Dec 5 morning): the Turkish walkthrough is team-only, kept outside the repository in `..\FARAD_private\`.
@@ -78,11 +79,11 @@ Win (top 3) Student League with a flawless GreenTech "Recycling Collection Plann
 - Brief mismatches fixed (strategy chat's draft (Claude, claude.ai) vs repository): (1) S3: V2 takes A+B+E only in R1/R2 (B+D+E in R3); only A+B fill V1 exactly; C still lost in all runs, 70 vs 90 kg. (2) "sequential worse than ID order" true by optimal runs (5 vs 7) but ID order loses more urgent sites (5 vs 3). (3) Mutation checks: the 4 actually run (`<` for `<=`, V1 first in mode B, ranking without total time, joint search ignoring V2's time limit), not "missing time limit / three bugs". (4) Fleet tie-break also has "more sites on V2". (5) Invalid input: the UI names the field ("fix: Site C (row 3) fill %"), the API path is `sites[2].fill_pct`. (6) "Why?" line 2 only for urgent sites; one line for a site too big on its own. (7) "Unload adds no time" is our assumption, not the guide's. (8) Sources: added Radix UI, clsx, tailwind-merge, cva, tw-animate-css, Fontsource, Feather (in Lucide), docs tooling. (9) Results-table header "Judges' run" → "Case test". Placeholders: [SCREENSHOT]×2 → 3 real screenshots, [N] → 25 entries, [SHA] dropped (tag `final` identifies the version), §8 → TODO lines; added rows for Read aloud and Presenter mode.
 - Final checks: pytest 113 passed; frontend/dist rebuilt (same hash as committed); browser pane: J1 A+B, J2 A+D, J3 "No trip fits", J4 B → D → blocked (+5 kg), fleet test shift V1 A / V2 B+C, breakdown V2 C+D — every one "Matches the case guide"; Presenter mode 11 steps, back, Esc and P-while-typing checked; Compare 45/35 "+1 urgent, +5 kg, +10 min vs baseline".
 - Failed / blocked: nothing blocked. Problems found and fixed on the way: brief first 6 pages; a CSS nowrap shrank the whole PDF; shell escaping wrote control characters into build_docs.py; slide 1 URL broke mid-word; spotlight under a wrapped header; lower-case caption.
-- Left for the team: contributions (TODO), entry #22 contributor, site AI log #16–#25, backup video, tag `final`, CP03.
+- Left for the team (overnight): contributions, entry #22 contributor, site AI log #16–#25 — all done on Dec 5 morning (c80c9ec, 8264096, 935926a, 09a8f62, site 09:21); still open: backup video, tag `final`, CP03.
 
 ## Open issues
 - My 15:20 broad `taskkill /IM python.exe` may have closed other Python processes — Captain to check. Rule now in CLAUDE.md §8 (stop only own processes by PID).
-- Site session expires (HTTP 401 at ~15:25; sign-in page again at 18:50); if a save fails, ask Captain to log in again. AI log #16–#25 wait for that (docs/AI_LOG_TO_SAVE.md).
+- Site session expires (HTTP 401 at ~15:25 Dec 4; sign-in page again at 18:50); if a save fails, ask the Captain to log in again. Signed in on Dec 5 at 09:15.
 - Starlette TestClient deprecation warning (httpx) — harmless.
 - Commits authored by Kənan carry his university e-mail in public git metadata (his request); if he prefers, switch the rule to his GitHub noreply address.
 - Dashboard keeps state in the browser's localStorage (v1 and v2 use separate keys): before the demo press "Reset to starting data" (or "Clear log").

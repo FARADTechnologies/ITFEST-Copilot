@@ -1,15 +1,8 @@
-# AI-log entries still to save on the competition site
+# AI-log entries saved on the competition site on Dec 5
 
-Entries #1–#15 are already saved on the site. The entries below (#16, #17, #18, #19–#25) are only in `memory/AI_LOG_LOCAL.md` and must be added after 09:00 on Dec 5.
+Entries #1–#15 were saved on Dec 4. Entries #16–#25 below were saved on Dec 5 between 09:17 and 09:21 Astana time, in number order; after a reload the site showed "Total entries: 25" with each of #16–#25 once. On the site the prompt field starts with "#N · date ·" (", logged late" for #19–#25, which come from the claude.ai strategy chat), and the contributor is the member's name on the site ("Kənan Paşazadə" for #16, the Captain's name for the others). The site has no edit or delete for saved entries.
 
-How to save them:
-
-1. Open https://copilot.astanait.edu.kz/final and sign in.
-2. Expand the "AI log" section, scroll until "Add entry" is in view and click it.
-3. Fill the seven fields from the blocks below (each value is in its own block, ready to copy).
-4. Click "Save entry" and check that the entry count increased by one. Before #16 it should read 15; after #25 it should read 25. If the count differs before you start, read the list first so nothing is saved twice.
-5. Save in number order: #16, #17, #18, #19, #20, #21, #22, #23, #24, #25.
-6. #18 (the overnight prompt) is complete; its text is the same as in `memory/AI_LOG_LOCAL.md`.
+#26 (the Dec 5 morning fixes) is at the end of this file and in `memory/AI_LOG_LOCAL.md`; it is not on the site yet.
 
 ---
 
@@ -409,4 +402,43 @@ Accepted, for the reasons given: no scoring criterion rewards in-app AI, browser
 **Verification, errors and fixes**
 ```text
 Checked commit aa65266 for secrets before reverting (only an empty ELEVENLABS_API_KEY= in .env.example, no key committed); after the revert the judges' runs and all tests were rerun (see the Claude Code entry for the revert, #17).
+```
+
+---
+
+## #26 · Dec 5 ~08:12–09:25 · Captain · final materials, morning fixes (not yet saved)
+
+**Challenge**
+```text
+GreenTech — Recycling Collection Planner
+```
+
+**Contributor**
+```text
+Captain
+```
+
+**AI tool**
+```text
+Claude Code
+```
+
+**Prompt sent to the AI**
+```text
+Stage: final materials, morning fixes before CP03. In order, commit and push after each, no checkpoint, no tag: (1) wherever the repository presented our claude.ai strategy chat as a person (a human-adviser title), say instead that it was an AI tool, Claude (claude.ai), our strategy chat, keeping every fact; regenerate experiment/REPORT.md; rename the test; (2) put both members' exact contribution texts into brief §8, slide 6 and the pitch closing; (3) move docs/TEAM_WALKTHROUGH_TR.md to ..\FARAD_private\ and delete the untracked docs/AI_LOG_CHAT_ENTRIES.md, remove links; (4) rebuild both PDFs (brief ≤ 5 pages), run all tests, rebuild frontend/dist only if a frontend file changed; (5) at or after 09:00, save AI-log #16–#25 on the site without duplicates, #22 as the Captain's, check whether entries can be edited or deleted, confirm 15 → 25 after a reload.
+```
+
+**AI output**
+```text
+(1) c80c9ec: README, experiment/run_experiment.py → REPORT.md (regenerated; only that sentence and runtimes changed, results.csv identical except runtime_ms), brief, slide 6, pitch script, REQUIREMENTS §6.4, AI_LOG_TO_SAVE, AI_LOG_LOCAL, STATE, tests/test_experiment.py (test renamed to test_r3_from_the_r2_plan_c_gives_the_strategy_chat_count_for_b). (2) 8264096: texts unchanged in all three places; slide 6's "Who did what" column widened (1.85fr) so the full text fits; pitch closing moved to 4:20–5:00 (the two texts take ~35 s spoken), the opening slide gave up 10 s; question 10 answered with the same texts. (3) 935926a: walkthrough copied to ..\FARAD_private\ (byte-identical), removed from the repository; chat-notes file deleted; STATE and AI-log #18 say where the walkthrough went. (4) 09a8f62: brief 5 A4 pages, slides 6 pages; no frontend change, so no rebuild. (5) Site: #16–#25 saved 09:17–09:21 in number order; prompt field starts "#N · date ·" as in #13–#15 (", logged late" for #19–#25); contributor "Kənan Paşazadə" for #16, the Captain's site name for the rest (#22 included).
+```
+
+**Team decision**
+```text
+Accepted as instructed. The human-adviser title was misleading: the source of the B 4/12 calculation, the mockup and the brief draft was an AI tool, and the AI log must show which tool did what. The walkthrough is for the team, not the judges.
+```
+
+**Verification, errors and fixes**
+```text
+A case-insensitive `grep -rniI` for that title over the repository (excluding .git, node_modules, .venv): no match; the rebuilt PDFs' text (pypdf) has neither that title nor "TODO". `python -m pytest` → 113 passed (also with --cache-clear). Slide 6 measured in Chrome: "Who did what" ends at y = 939 px, footer starts at 1007 px; first try with the old 1fr/1fr grid overflowed to 1073 px, so the column was widened instead of cutting the text. Site: before saving, the list showed 15 entries, newest Dec 4 17:41 (= #15), so none of #16–#25 was there. Each entry was filled, then SHA-256 of all seven fields compared with the file before "Save entry" was clicked; all matched; saved field lengths equal the file's. After a reload: "Total entries: 25", #16–#25 each once, no duplicates. The site has no edit or delete control on saved entries (each is a read-only block; only "Add entry"). Site entries #14 and #15 (saved Dec 4) still use the old title and cannot be corrected there; this entry records the correction. Five earlier commit messages still use the old title; history was not rewritten.
 ```
