@@ -1,5 +1,6 @@
 import { RotateCcw } from "lucide-react";
 import { useEffect } from "react";
+import { AssistantPanel, SettingsMenu } from "@/components/Assistant";
 import { PresentButton, Presenter } from "@/components/Presenter";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
@@ -108,6 +109,7 @@ export default function App() {
             <Button variant="outline" size="sm" onClick={() => void resetAll()}>
               <RotateCcw /> Reset to starting data
             </Button>
+            <SettingsMenu />
           </div>
         </div>
       </header>
@@ -128,6 +130,7 @@ export default function App() {
       </footer>
       <Toaster position="bottom-right" closeButton duration={3500} />
       <Presenter />
+      <AssistantPanel />
     </TooltipProvider>
   );
 }

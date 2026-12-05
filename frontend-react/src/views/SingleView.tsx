@@ -1,7 +1,8 @@
 import { ArrowRightLeft, CircleCheck } from "lucide-react";
 import { useMemo } from "react";
 import { Banner, Chip, LoadBar, Panel, SiteChip, type Segment } from "@/components/bits";
-import { DepotMap, type MapSite } from "@/components/DepotMap";
+import { MapPanel } from "@/components/CampusMap";
+import type { MapSite } from "@/components/DepotMap";
 import { SpeakButton } from "@/components/SpeakButton";
 import { CollectedList, ErrorList, ExpectBox, NumberField, ScenarioSelect, Section, SitesEditor, StaleBanner } from "@/components/inputs";
 import {
@@ -220,11 +221,7 @@ function Hero({ v }: { v: SV }) {
         </div>
       </div>
       <div className="min-w-0 border-t p-5 lg:border-t-0 lg:border-l" data-tour="map">
-        <div className="mb-1 flex items-baseline justify-between text-sm">
-          <span className="font-semibold">Depot map</span>
-          <span className="text-xs text-muted-foreground">line length = round trip</span>
-        </div>
-        <DepotMap sites={mapSites} timeLimit={v.limits.min} />
+        <MapPanel sites={mapSites} timeLimit={v.limits.min} />
       </div>
     </section>
   );
