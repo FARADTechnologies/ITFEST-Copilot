@@ -108,8 +108,8 @@ Rules we kept: every AI output was checked against the case guide or an independ
 
 ## 8. Individual contributions
 
-- **Captain (Dadaşzadə Həsən):** TODO — to be written by the Captain himself.
-- **Kənan (Paşazadə Kənan):** TODO — to be written by Kənan himself.
+- **Captain (Dadaşzadə Həsən):** Chose the GreenTech track after checking the rules; planned the stages and wrote the Claude Code prompts for the planner, the two-vehicle part and the experiment; made the key decisions — how a waiting site is explained, the fleet tie-break, the R3 definition — and checked AI output against the case guide; submitted the checkpoints.
+- **Kənan (Paşazadə Kənan):** Owned the dashboard: wrote the prompts for dashboard v1 and the React v2, reviewed the UX plan and every screen, and tested the judges' runs in the UI; reviewed the slides and the pitch script.
 - **Mentor (Gadim Gadimov):** organisation and coordination only; no code or defence work.
 
 ## 9. Limitations
