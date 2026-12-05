@@ -237,9 +237,9 @@ python -m pytest tests/test_experiment.py -v
   uses up the pair that fills V1 exactly in the joint plan; V1 then fits only D, and C (30 kg)
   is never collected: 70 kg instead of 90 kg in all three runs.
 - **R3 definition (team decision):** the trip comes from the original (R1) plan C, because
-  the vehicles leave the depot with that plan, as in the case's breakdown test. Our coach's
-  independent calculation gave B 4/12, which is what the other reading (trip from the R2
-  plan C, S2-R3 changes) produces; `--r3-plan R2` reruns it.
+  the vehicles leave the depot with that plan, as in the case's breakdown test. An
+  independent calculation by Claude in our claude.ai strategy chat gave B 4/12, which is what
+  the other reading (trip from the R2 plan C, S2-R3 changes) produces; `--r3-plan R2` reruns it.
 
 To repeat one row by hand, for example S1-R3:
 `python -m experiment.reference experiment/shifts/S1.json --v2-time-delta -5 --completed V1:A`.

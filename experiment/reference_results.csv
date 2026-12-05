@@ -1,13 +1,13 @@
 shift,run,v1_limits,v2_limits,completed,ref_urgent,ref_weight_kg,ref_time_min,optimal_plans,unservable,assignments,feasible,runtime_ms
-S1,R1,15 kg / 60 min,45 kg / 60 min,,3,60,30,V1 A | V2 C+D,,729,84,4.886
-S1,R2,15 kg / 60 min,45 kg / 55 min,,3,60,30,V1 A | V2 C+D,,729,84,4.735
-S1,R3,15 kg / 60 min,45 kg / 55 min,V1:A,3,60,30,V1 A (done) | V2 C+D,,243,17,1.425
-S2,R1,100 kg / 25 min,100 kg / 40 min,,4,35,65,V1 C+G | V2 A+E,,2187,382,16.757
-S2,R2,100 kg / 25 min,100 kg / 35 min,,3,80,60,V1 A+F | V2 C+D+G; V1 C+D | V2 A+F+G; V1 C+G | V2 A+D+F; V1 D+F+G | V2 A+C,,2187,315,17.173
-S2,R3,100 kg / 25 min,100 kg / 35 min,V1:C,3,80,60,V1 C (done)+D | V2 A+F+G; V1 C (done)+G | V2 A+D+F,,729,67,5.088
-S3,R1,40 kg / 45 min,50 kg / 50 min,,3,90,65,V1 A+B | V2 C+D,,243,112,1.747
-S3,R2,40 kg / 45 min,50 kg / 45 min,,3,90,65,V1 A+B | V2 C+D,,243,112,1.564
-S3,R3,40 kg / 45 min,50 kg / 45 min,V1:A,3,90,65,V1 A (done)+B | V2 C+D,,81,26,0.430
-S4,R1,30 kg / 30 min,40 kg / 40 min,,3,70,65,V1 A+D | V2 C+E+F; V1 D+E | V2 A+C+F,B+G,6561,212,52.008
-S4,R2,30 kg / 30 min,40 kg / 35 min,,3,65,60,V1 A+D | V2 C+E; V1 C+D | V2 A+E; V1 D+E | V2 A+C,B+G,6561,202,50.621
-S4,R3,30 kg / 30 min,40 kg / 35 min,V1:A,3,65,60,V1 A (done)+D | V2 C+E,B+G,2187,38,14.876
+S1,R1,15 kg / 60 min,45 kg / 60 min,,3,60,30,V1 A | V2 C+D,,729,84,5.062
+S1,R2,15 kg / 60 min,45 kg / 55 min,,3,60,30,V1 A | V2 C+D,,729,84,5.509
+S1,R3,15 kg / 60 min,45 kg / 55 min,V1:A,3,60,30,V1 A (done) | V2 C+D,,243,17,1.435
+S2,R1,100 kg / 25 min,100 kg / 40 min,,4,35,65,V1 C+G | V2 A+E,,2187,382,17.584
+S2,R2,100 kg / 25 min,100 kg / 35 min,,3,80,60,V1 A+F | V2 C+D+G; V1 C+D | V2 A+F+G; V1 C+G | V2 A+D+F; V1 D+F+G | V2 A+C,,2187,315,20.380
+S2,R3,100 kg / 25 min,100 kg / 35 min,V1:C,3,80,60,V1 C (done)+D | V2 A+F+G; V1 C (done)+G | V2 A+D+F,,729,67,5.027
+S3,R1,40 kg / 45 min,50 kg / 50 min,,3,90,65,V1 A+B | V2 C+D,,243,112,1.684
+S3,R2,40 kg / 45 min,50 kg / 45 min,,3,90,65,V1 A+B | V2 C+D,,243,112,1.683
+S3,R3,40 kg / 45 min,50 kg / 45 min,V1:A,3,90,65,V1 A (done)+B | V2 C+D,,81,26,0.459
+S4,R1,30 kg / 30 min,40 kg / 40 min,,3,70,65,V1 A+D | V2 C+E+F; V1 D+E | V2 A+C+F,B+G,6561,212,54.724
+S4,R2,30 kg / 30 min,40 kg / 35 min,,3,65,60,V1 A+D | V2 C+E; V1 C+D | V2 A+E; V1 D+E | V2 A+C,B+G,6561,202,57.365
+S4,R3,30 kg / 30 min,40 kg / 35 min,V1:A,3,65,60,V1 A (done)+D | V2 C+E,B+G,2187,38,16.480

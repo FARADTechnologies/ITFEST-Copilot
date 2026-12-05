@@ -1,11 +1,11 @@
 """Comparative experiment (checkpoint 03): shift files, the independent reference and
-the expected results our coach computed by hand.
+the expected results computed independently by Claude (claude.ai), our strategy chat.
 
-One difference from the coach is kept visible on purpose. The team chose (Captain,
+One difference from that calculation is kept visible on purpose. The team chose (Captain,
 Dec 4) to take R3's completed trip from the original (R1) plan C, because the vehicles
-leave the depot with that plan; mode B is then optimal in 5 of 12 runs. The coach's
-4 of 12 comes out when the trip is taken from the R2 plan C instead
-(test_r3_from_the_r2_plan_c_gives_the_coachs_count_for_b).
+leave the depot with that plan; mode B is then optimal in 5 of 12 runs. The strategy
+chat's 4 of 12 comes out when the trip is taken from the R2 plan C instead
+(test_r3_from_the_r2_plan_c_gives_the_strategy_chat_count_for_b).
 """
 import ast
 import csv
@@ -117,11 +117,11 @@ def test_reference_check_catches_violations_and_duplicates():
     assert done_again.duplicates == ("A",)
 
 
-# --- expected results (coach's independent calculation) ---------------------------------
+# --- expected results (independent calculation by Claude in our claude.ai strategy chat) ---
 
 
 def test_every_mode_against_the_reference(experiment):
-    """Coach: C 12/12, A 7/12, B 4/12. With our R3 definition B is optimal 5 times (see module docstring)."""
+    """Strategy chat (Claude, claude.ai): C 12/12, A 7/12, B 4/12. With our R3 definition B is optimal 5 times (see module docstring)."""
     _, rows, _ = experiment
     s = {x["mode"]: x for x in summary(rows)}
     assert (s["C"]["optimal"], s["A"]["optimal"], s["B"]["optimal"]) == (12, 7, 5)
@@ -142,7 +142,7 @@ def test_r3_trip_is_the_first_site_of_v1_in_the_r1_plan_c(experiment):
         assert r3.vehicles[1].time_limit_min == sh.states[0].vehicles[1].time_limit_min - 5
 
 
-def test_r3_from_the_r2_plan_c_gives_the_coachs_count_for_b():
+def test_r3_from_the_r2_plan_c_gives_the_strategy_chat_count_for_b():
     shifts = load_shifts(r3_plan="R2")
     assert {sh.id: sh.first_trip for sh in shifts}["S2"] == ("V1", "D")
     rows, _ = run_all(shifts)

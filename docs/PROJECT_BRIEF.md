@@ -78,7 +78,7 @@ tests/         pytest (113 tests)
 | C · joint | **12/12** | 0 | 0 |
 
 **Finding:** by the number of optimal runs, sequential planning (5/12) does worse than the naive ID order (7/12), although ID order loses more urgent sites in total (5 vs 3). In **S3** (no tie involved), vehicle 2 planned alone takes A+B+E. That uses up A and B, the pair that fills vehicle 1 exactly in the joint plan; vehicle 1 is left with C and D (50 kg, more than its 40 kg), takes D, and **site C (30 kg) is never collected**: 70 kg instead of 90 kg. In R3 vehicle 1 has already collected A, so vehicle 2 takes B+D+E instead and C is again left out — 70 vs 90 kg in all three runs. In **S1**, vehicle 2 takes **site A**, the only urgent site light enough for vehicle 1, so an urgent site is lost (2 urgent instead of 3) — this case depends on a tie in vehicle 2's own plan, which the report states openly.
-**A definition we had to choose:** the guide does not say from which plan C the R3 trip is taken. Our coach's independent calculation (R2 plan) gave B 4/12; our reference gave 5/12 (R1 plan). We traced the difference to this definition and chose the original plan, as in the case's breakdown test. Both readings are reproducible (`--r3-plan R2`).
+**A definition we had to choose:** the guide does not say from which plan C the R3 trip is taken. An independent calculation by Claude in our claude.ai strategy chat (R2 plan) gave B 4/12; our reference gave 5/12 (R1 plan). We traced the difference to this definition and chose the original plan, as in the case's breakdown test. Both readings are reproducible (`--r3-plan R2`).
 
 ## 6. Testing and verification
 

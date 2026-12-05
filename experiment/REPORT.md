@@ -101,41 +101,41 @@ One row per shift × run × mode (same data as `results.csv`). "(done)" marks th
 | Shift | Run | Mode | V1 | V2 | Urgent | Weight | Time | Reference | Optimal | Weight gap | Viol. | Dup. | ms |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|
 | S1 | R1 | A | A | B+E+F | 2 | 60 kg | 40 min | 3 · 60 kg · 30 min | **no** | 0 | 0 | 0 | 0.04 |
-| S1 | R1 | B | E+F | A+B | 2 | 60 kg | 40 min | 3 · 60 kg · 30 min | **no** | 0 | 0 | 0 | 0.15 |
-| S1 | R1 | C | A | C+D | 3 | 60 kg | 30 min | 3 · 60 kg · 30 min | yes | 0 | 0 | 0 | 0.12 |
+| S1 | R1 | B | E+F | A+B | 2 | 60 kg | 40 min | 3 · 60 kg · 30 min | **no** | 0 | 0 | 0 | 0.17 |
+| S1 | R1 | C | A | C+D | 3 | 60 kg | 30 min | 3 · 60 kg · 30 min | yes | 0 | 0 | 0 | 0.13 |
 | S1 | R2 | A | A | B+E+F | 2 | 60 kg | 40 min | 3 · 60 kg · 30 min | **no** | 0 | 0 | 0 | 0.04 |
-| S1 | R2 | B | E+F | A+B | 2 | 60 kg | 40 min | 3 · 60 kg · 30 min | **no** | 0 | 0 | 0 | 0.15 |
-| S1 | R2 | C | A | C+D | 3 | 60 kg | 30 min | 3 · 60 kg · 30 min | yes | 0 | 0 | 0 | 0.13 |
+| S1 | R2 | B | E+F | A+B | 2 | 60 kg | 40 min | 3 · 60 kg · 30 min | **no** | 0 | 0 | 0 | 0.16 |
+| S1 | R2 | C | A | C+D | 3 | 60 kg | 30 min | 3 · 60 kg · 30 min | yes | 0 | 0 | 0 | 0.14 |
 | S1 | R3 | A | A (done) | B+E+F | 2 | 60 kg | 40 min | 3 · 60 kg · 30 min | **no** | 0 | 0 | 0 | 0.04 |
-| S1 | R3 | B | A (done) | C+D | 3 | 60 kg | 30 min | 3 · 60 kg · 30 min | yes | 0 | 0 | 0 | 0.14 |
-| S1 | R3 | C | A (done) | C+D | 3 | 60 kg | 30 min | 3 · 60 kg · 30 min | yes | 0 | 0 | 0 | 0.08 |
-| S2 | R1 | A | A+F | B+C | 3 | 55 kg | 65 min | 4 · 35 kg · 65 min | **no** | -20 | 0 | 0 | 0.04 |
-| S2 | R1 | B | B | C+D+F+G | 3 | 85 kg | 65 min | 4 · 35 kg · 65 min | **no** | -50 | 0 | 0 | 0.17 |
-| S2 | R1 | C | C+G | A+E | 4 | 35 kg | 65 min | 4 · 35 kg · 65 min | yes | 0 | 0 | 0 | 0.40 |
+| S1 | R3 | B | A (done) | C+D | 3 | 60 kg | 30 min | 3 · 60 kg · 30 min | yes | 0 | 0 | 0 | 0.15 |
+| S1 | R3 | C | A (done) | C+D | 3 | 60 kg | 30 min | 3 · 60 kg · 30 min | yes | 0 | 0 | 0 | 0.07 |
+| S2 | R1 | A | A+F | B+C | 3 | 55 kg | 65 min | 4 · 35 kg · 65 min | **no** | -20 | 0 | 0 | 0.05 |
+| S2 | R1 | B | B | C+D+F+G | 3 | 85 kg | 65 min | 4 · 35 kg · 65 min | **no** | -50 | 0 | 0 | 0.19 |
+| S2 | R1 | C | C+G | A+E | 4 | 35 kg | 65 min | 4 · 35 kg · 65 min | yes | 0 | 0 | 0 | 0.42 |
 | S2 | R2 | A | A+F | B+D | 2 | 75 kg | 60 min | 3 · 80 kg · 60 min | **no** | 5 | 0 | 0 | 0.05 |
-| S2 | R2 | B | A+F | C+D+G | 3 | 80 kg | 60 min | 3 · 80 kg · 60 min | yes | 0 | 0 | 0 | 0.17 |
-| S2 | R2 | C | D+F+G | A+C | 3 | 80 kg | 60 min | 3 · 80 kg · 60 min | yes | 0 | 0 | 0 | 0.34 |
+| S2 | R2 | B | A+F | C+D+G | 3 | 80 kg | 60 min | 3 · 80 kg · 60 min | yes | 0 | 0 | 0 | 0.19 |
+| S2 | R2 | C | D+F+G | A+C | 3 | 80 kg | 60 min | 3 · 80 kg · 60 min | yes | 0 | 0 | 0 | 0.36 |
 | S2 | R3 | A | C (done)+D | A+F+G | 3 | 80 kg | 60 min | 3 · 80 kg · 60 min | yes | 0 | 0 | 0 | 0.04 |
-| S2 | R3 | B | C (done)+D | A+F+G | 3 | 80 kg | 60 min | 3 · 80 kg · 60 min | yes | 0 | 0 | 0 | 0.16 |
-| S2 | R3 | C | C (done)+D | A+F+G | 3 | 80 kg | 60 min | 3 · 80 kg · 60 min | yes | 0 | 0 | 0 | 0.12 |
+| S2 | R3 | B | C (done)+D | A+F+G | 3 | 80 kg | 60 min | 3 · 80 kg · 60 min | yes | 0 | 0 | 0 | 0.15 |
+| S2 | R3 | C | C (done)+D | A+F+G | 3 | 80 kg | 60 min | 3 · 80 kg · 60 min | yes | 0 | 0 | 0 | 0.11 |
 | S3 | R1 | A | A+B | C+D | 3 | 90 kg | 65 min | 3 · 90 kg · 65 min | yes | 0 | 0 | 0 | 0.03 |
 | S3 | R1 | B | D | A+B+E | 3 | 70 kg | 50 min | 3 · 90 kg · 65 min | **no** | 20 | 0 | 0 | 0.10 |
-| S3 | R1 | C | A+B | C+D | 3 | 90 kg | 65 min | 3 · 90 kg · 65 min | yes | 0 | 0 | 0 | 0.12 |
+| S3 | R1 | C | A+B | C+D | 3 | 90 kg | 65 min | 3 · 90 kg · 65 min | yes | 0 | 0 | 0 | 0.13 |
 | S3 | R2 | A | A+B | C+D | 3 | 90 kg | 65 min | 3 · 90 kg · 65 min | yes | 0 | 0 | 0 | 0.03 |
-| S3 | R2 | B | D | A+B+E | 3 | 70 kg | 50 min | 3 · 90 kg · 65 min | **no** | 20 | 0 | 0 | 0.10 |
+| S3 | R2 | B | D | A+B+E | 3 | 70 kg | 50 min | 3 · 90 kg · 65 min | **no** | 20 | 0 | 0 | 0.11 |
 | S3 | R2 | C | A+B | C+D | 3 | 90 kg | 65 min | 3 · 90 kg · 65 min | yes | 0 | 0 | 0 | 0.13 |
 | S3 | R3 | A | A (done)+B | C+D | 3 | 90 kg | 65 min | 3 · 90 kg · 65 min | yes | 0 | 0 | 0 | 0.03 |
-| S3 | R3 | B | A (done) | B+D+E | 3 | 70 kg | 50 min | 3 · 90 kg · 65 min | **no** | 20 | 0 | 0 | 0.08 |
+| S3 | R3 | B | A (done) | B+D+E | 3 | 70 kg | 50 min | 3 · 90 kg · 65 min | **no** | 20 | 0 | 0 | 0.09 |
 | S3 | R3 | C | A (done)+B | C+D | 3 | 90 kg | 65 min | 3 · 90 kg · 65 min | yes | 0 | 0 | 0 | 0.06 |
-| S4 | R1 | A | A+D | C+E+F | 3 | 70 kg | 65 min | 3 · 70 kg · 65 min | yes | 0 | 0 | 0 | 0.05 |
-| S4 | R1 | B | C+D | A+E | 3 | 65 kg | 60 min | 3 · 70 kg · 65 min | **no** | 5 | 0 | 0 | 0.21 |
-| S4 | R1 | C | A+D | C+E+F | 3 | 70 kg | 65 min | 3 · 70 kg · 65 min | yes | 0 | 0 | 0 | 0.31 |
+| S4 | R1 | A | A+D | C+E+F | 3 | 70 kg | 65 min | 3 · 70 kg · 65 min | yes | 0 | 0 | 0 | 0.06 |
+| S4 | R1 | B | C+D | A+E | 3 | 65 kg | 60 min | 3 · 70 kg · 65 min | **no** | 5 | 0 | 0 | 0.25 |
+| S4 | R1 | C | A+D | C+E+F | 3 | 70 kg | 65 min | 3 · 70 kg · 65 min | yes | 0 | 0 | 0 | 0.36 |
 | S4 | R2 | A | A+D | C+E | 3 | 65 kg | 60 min | 3 · 65 kg · 60 min | yes | 0 | 0 | 0 | 0.07 |
-| S4 | R2 | B | C+D | A+E | 3 | 65 kg | 60 min | 3 · 65 kg · 60 min | yes | 0 | 0 | 0 | 0.23 |
-| S4 | R2 | C | A+D | C+E | 3 | 65 kg | 60 min | 3 · 65 kg · 60 min | yes | 0 | 0 | 0 | 0.33 |
+| S4 | R2 | B | C+D | A+E | 3 | 65 kg | 60 min | 3 · 65 kg · 60 min | yes | 0 | 0 | 0 | 0.25 |
+| S4 | R2 | C | A+D | C+E | 3 | 65 kg | 60 min | 3 · 65 kg · 60 min | yes | 0 | 0 | 0 | 0.35 |
 | S4 | R3 | A | A (done)+D | C+E | 3 | 65 kg | 60 min | 3 · 65 kg · 60 min | yes | 0 | 0 | 0 | 0.07 |
-| S4 | R3 | B | A (done)+D | C+E | 3 | 65 kg | 60 min | 3 · 65 kg · 60 min | yes | 0 | 0 | 0 | 0.20 |
-| S4 | R3 | C | A (done)+D | C+E | 3 | 65 kg | 60 min | 3 · 65 kg · 60 min | yes | 0 | 0 | 0 | 0.13 |
+| S4 | R3 | B | A (done)+D | C+E | 3 | 65 kg | 60 min | 3 · 65 kg · 60 min | yes | 0 | 0 | 0 | 0.22 |
+| S4 | R3 | C | A (done)+D | C+E | 3 | 65 kg | 60 min | 3 · 65 kg · 60 min | yes | 0 | 0 | 0 | 0.14 |
 
 ### Where A and B fall short of the joint plan
 
@@ -179,7 +179,7 @@ Planned on its own, V2's best run is A+B+E (2 urgent, 50 kg, 30 min) and no othe
 
 ## Definition check: R3 trip from the R2 plan C
 
-**Team decision (Captain, Dec 4):** R3 records the first trip of the **original (R1) plan C** and then lowers V2's time limit, because the vehicles leave the depot with the original plan. Our coach's independent hand calculation gave sequential planning 4/12 optimal runs; we traced the difference to the other reading below, which reproduces that count exactly. Our submitted numbers use R1.
+**Team decision (Captain, Dec 4):** R3 records the first trip of the **original (R1) plan C** and then lowers V2's time limit, because the vehicles leave the depot with the original plan. An independent calculation by Claude in our claude.ai strategy chat gave sequential planning 4/12 optimal runs; we traced the difference to the other reading below, which reproduces that count exactly. Our submitted numbers use R1.
 
 The case guide says "after recording the first completed trip from plan C with that same reduction". We take the trip from the R1 plan C - the plan the vehicles left the depot with, as in the guide's breakdown test (V1 has collected A from the original plan) and in the parallel EdTech experiment ("the first lesson of the original mode C plan"). Taking it from the R2 plan C instead (`python -m experiment.run_experiment --r3-plan R2`) changes:
 

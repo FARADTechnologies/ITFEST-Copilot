@@ -593,8 +593,9 @@ def _sensitivity(shifts: Sequence[Shift], rows: Sequence[Row], alt_shifts: Seque
         f"## Definition check: R3 trip from the {other} plan C",
         "",
         "**Team decision (Captain, Dec 4):** R3 records the first trip of the **original (R1) plan C** and then lowers "
-        "V2's time limit, because the vehicles leave the depot with the original plan. Our coach's independent hand "
-        "calculation gave sequential planning 4/12 optimal runs; we traced the difference to the other reading below, "
+        "V2's time limit, because the vehicles leave the depot with the original plan. An independent calculation by "
+        "Claude in our claude.ai strategy chat gave sequential planning 4/12 optimal runs; we traced the difference to "
+        "the other reading below, "
         "which reproduces that count exactly. Our submitted numbers use R1.",
         "",
         f"The case guide says \"after recording the first completed trip from plan C with that same reduction\". We take the "
