@@ -43,3 +43,40 @@ def test_planner_endpoints_unchanged_by_the_assistant(no_key):
     })
     assert r.status_code == 200
     assert r.json()["plan"]["selected"] == ["A", "B"]
+
+
+def test_the_key_never_reaches_the_browser(monkeypatch):
+    fake = "test-value-not-a-real-key-123"
+    monkeypatch.setenv("GEMINI_API_KEY", fake)
+    monkeypatch.setattr(assistant, "_last_error", None)
+
+    class Quota:
+        status_code = 429
+
+        def json(self):
+            return {}
+
+    class Client:
+        def __init__(self, *a, **k):
+            pass
+
+        async def __aenter__(self):
+            return self
+
+        async def __aexit__(self, *a):
+            return False
+
+        async def post(self, url, headers, json):
+            assert headers["x-goog-api-key"] == fake and fake not in url  # key only in a server-side header
+            return Quota()
+
+    monkeypatch.setattr(assistant.httpx, "AsyncClient", Client)
+    client = TestClient(app)
+    status = client.get("/api/assistant/status")
+    assert status.json()["available"] is True and fake not in status.text
+    ask = client.post("/api/assistant/ask", json={"question": "Why?", "context": {"plan": {}}})
+    assert ask.status_code == 503 and ask.json()["reason"] == "quota" and fake not in ask.text
+    after = client.get("/api/assistant/status").json()
+    assert after == {"available": False, "message": "Assistant unavailable", "reason": "quota", "provider": "Gemini"}
+    for page in ("/", "/classic"):
+        assert fake not in client.get(page).text

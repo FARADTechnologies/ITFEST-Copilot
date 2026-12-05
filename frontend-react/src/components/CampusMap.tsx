@@ -21,13 +21,21 @@ function world(lat: number, lng: number) {
   return { x: ((lng + 180) / 360) * n, y: (0.5 - Math.log((1 + s) / (1 - s)) / (4 * Math.PI)) * n };
 }
 
+const TILE_TIMEOUT_MS = 6000; // tiles that neither load nor fail (a stalled network) also mean "offline"
+
 function useTiles() {
   const [failed, setFailed] = useState(typeof navigator !== "undefined" && !navigator.onLine);
+  const [loaded, setLoaded] = useState(0);
   useEffect(() => {
     const off = () => setFailed(true);
     addEventListener("offline", off);
     return () => removeEventListener("offline", off);
   }, []);
+  useEffect(() => {
+    if (failed || loaded > 0) return;
+    const t = setTimeout(() => setFailed(true), TILE_TIMEOUT_MS);
+    return () => clearTimeout(t);
+  }, [failed, loaded]);
   const tiles = useMemo(() => {
     const d = world(DEPOT.lat, DEPOT.lng);
     const x0 = d.x - C;
@@ -38,12 +46,12 @@ function useTiles() {
         out.push({ key: `${tx}-${ty}`, src: `https://tile.openstreetmap.org/${Z}/${tx}/${ty}.png`, left: tx * 256 - x0, top: ty * 256 - y0 });
     return out;
   }, []);
-  return { tiles, failed, fail: () => setFailed(true) };
+  return { tiles, failed, fail: () => setFailed(true), loadedOne: () => setLoaded((n) => n + 1) };
 }
 
 export function CampusMap({ sites }: { sites: MapSite[] }) {
   const hover = useStore((s) => s.hover);
-  const { tiles, failed, fail } = useTiles();
+  const { tiles, failed, fail, loadedOne } = useTiles();
   const sorted = useMemo(() => [...sites].sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0)), [sites]);
   const maxTrip = Math.max(10, ...sorted.map((s) => s.round_trip_min));
   const pos = useMemo(() => {
@@ -70,6 +78,7 @@ export function CampusMap({ sites }: { sites: MapSite[] }) {
                   width={256}
                   height={256}
                   onError={fail}
+                  onLoad={loadedOne}
                   className="absolute max-w-none opacity-80 grayscale-[35%]"
                   style={{ left: `${(t.left / SIZE) * 100}%`, top: `${(t.top / SIZE) * 100}%`, width: `${(256 / SIZE) * 100}%` }}
                 />

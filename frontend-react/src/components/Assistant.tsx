@@ -55,28 +55,46 @@ export function SettingsMenu() {
   useEffect(() => {
     void refreshStatus();
   }, []);
+  const [notice, setNotice] = useState<string | null>(null);
   const available = !!st?.available;
+  const toggle = async (want: boolean) => {
+    setNotice(null);
+    if (!want) return setEnabled(false);
+    await refreshStatus();
+    if (status?.available) return setEnabled(true);
+    setNotice(unavailableText(status));
+  };
   return (
-    <Popover onOpenChange={(open) => open && void refreshStatus()}>
+    <Popover onOpenChange={(open) => (open ? void refreshStatus() : setNotice(null))}>
       <PopoverTrigger asChild>
         <Button variant="ghost" size="icon-sm" aria-label="Settings" title="Settings">
           <Settings />
         </Button>
       </PopoverTrigger>
-      <PopoverContent align="end" className="w-72 text-sm">
+      <PopoverContent align="end" className="w-80 text-sm">
         <div className="mb-2 font-semibold">Settings</div>
         <label className="flex items-center justify-between gap-3">
           <span>
             Ask FARAD assistant
-            <span className="block text-xs text-muted-foreground">
-              {available ? LABEL : "Assistant unavailable"}
-            </span>
+            <span className="block text-xs text-muted-foreground">{available ? LABEL : "Off. Optional; needs a Gemini key on the server."}</span>
           </span>
-          <Switch checked={on && available} disabled={!available} onCheckedChange={setEnabled} aria-label="Ask FARAD assistant" />
+          <Switch checked={on && available} onCheckedChange={(v) => void toggle(v)} aria-label="Ask FARAD assistant" />
         </label>
+        {notice && (
+          <p role="status" className="mt-2 rounded-md bg-warn-soft px-2.5 py-2 text-xs text-warn">
+            {notice}
+          </p>
+        )}
       </PopoverContent>
     </Popover>
   );
+}
+
+function unavailableText(s: Status | null) {
+  if (!s || s.reason === "offline") return "Assistant unavailable: the planner server cannot be reached.";
+  if (s.reason === "no_key") return "Assistant not configured: the server has no GEMINI_API_KEY. The planner works as before.";
+  if (s.reason === "quota") return "Assistant unavailable: the Gemini quota is used up (HTTP 429). The planner works as before.";
+  return `Assistant unavailable (${s.reason ?? "unknown"}). The planner works as before.`;
 }
 
 export function AssistantPanel() {
