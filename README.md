@@ -2,6 +2,8 @@
 
 Co-Pilot Hackathon Final, IT FEST Astana 2026 · Student League · GreenTech track.
 
+**Live demo:** https://farad-collection-planner.onrender.com (see [Deploy](#deploy)).
+
 A campus dispatcher enters container readings and vehicle limits; the planner picks
 which recycling sites are collected in a run from the depot (one vehicle, or two
 vehicles planned jointly) and explains why every other site was left out.
@@ -17,7 +19,9 @@ pip install -r requirements.txt
 ```
 
 `requirements.txt` installs FastAPI, uvicorn, pytest and httpx. Nothing else is needed:
-no database, no paid service, no internet connection at run time.
+no database, no paid service, no internet connection at run time. (Two optional extras use the
+network when it is there: the campus map's OpenStreetMap tiles and the off-by-default
+assistant; both are described under Dashboard.)
 
 ## Run
 
@@ -66,6 +70,20 @@ the API.
   step and recalculates them; Esc leaves the dashboard as the tour left it.
   A fourth tab, **Case checks**, runs every expected result of the case guide and the
   experiment summary against the API and shows expected vs actual with a Load button.
+  **Campus map** (switch above the depot map; the depot map stays the default) draws the same
+  plan over OpenStreetMap tiles when the browser is online and falls back by itself to a plain
+  sketch when it is offline, a tile fails or none has loaded within 6 s. The case gives only
+  round-trip times, so every position there is illustrative (as the caption says); the lines
+  are straight from the depot and labelled with each row's round-trip minutes — no road
+  routing, no distances.
+  **Ask FARAD** (settings menu, gear icon) is an optional assistant, **off by default**. It
+  sends the question and the planner API's result for the open tab to `/api/assistant/ask`;
+  the server forwards both to Google Gemini with the instruction to answer only from that
+  result and never to invent plans or numbers. The key is read only on the server, from the
+  `GEMINI_API_KEY` environment variable or a git-ignored `.env` file (`.env.example` shows the
+  name, empty); it is never sent to the browser. Without a key, switching it on says
+  "Assistant not configured" and nothing else changes; a provider error (e.g. quota 429)
+  says "Assistant unavailable".
 - **`/classic` (v1)**: plain HTML, CSS and JavaScript in `frontend/` (no build step), the
   fallback when `frontend/dist` is missing. The list below describes v1; v2 keeps every
   item and its own extras are listed above.
@@ -110,6 +128,8 @@ paste into a request body.
 | `POST /api/replan` | `{"sites": [...], "limits": {...}, "serviced": ["A"]}` | spent load/time, remaining limits, excess, new plan for the remaining sites |
 | `POST /api/fleet/plan` | `{"sites": [...], "vehicles": [{"id": "V1", "capacity_kg": 30, "time_limit_min": 20}, {...}], "completed": [{"vehicle": "V1", "site": "A"}]}` | joint (C), sequential (B) and ID-order (A) plans, per-vehicle load and time, comparison |
 | `GET /api/defaults` | — | `data/sites.json`, `data/limits.json`, `data/fleet.json` |
+| `GET /api/assistant/status` | — | optional assistant: `{"available": true}` or `{"available": false, "message": "Assistant unavailable", "reason": "no_key"}` (never the key) |
+| `POST /api/assistant/ask` | `{"question": "Why does C wait?", "context": <planner JSON>}` | `{"answer", "label"}` from Gemini, or HTTP 503 "Assistant unavailable" without a key or on a provider error |
 
 A site row is `{"id", "name", "material", "fill_pct", "load_kg", "round_trip_min"}`
 (`name` and `material` optional). Invalid input returns HTTP 422 with every problem and the
@@ -278,6 +298,27 @@ To repeat one row by hand, for example S1-R3:
 - `experiment/` — comparative experiment: 4 shifts × 3 runs × 3 modes against an
   independent reference (see [Comparative experiment](#comparative-experiment)).
 
+## Deploy
+
+The `main` branch runs online at **https://farad-collection-planner.onrender.com** as a free
+Render web service (Frankfurt), set up by hand in the Render dashboard with the native Python
+runtime (no Docker, no `render.yaml`):
+
+| Setting | Value |
+|---|---|
+| Runtime | Python (native) |
+| Build command | `pip install -r requirements.txt` |
+| Start command | `uvicorn backend.main:app --host 0.0.0.0 --port $PORT` |
+| Environment | `PYTHON_VERSION=3.12.8`; optional `GEMINI_API_KEY` (secret, only for the assistant) |
+| Health check | `/api/health` |
+| Auto-deploy | on every push to `main` |
+
+Nothing is built on the server: the React dashboard is committed in `frontend/dist`, and all
+API calls are relative (`/api/...`), so the same files work on localhost and online. On the
+free plan the service sleeps when idle; the first request after that takes up to a minute.
+Because `main` is the judges' demo, UI changes are tested first on the `preview` branch (and
+a separate preview service) and reach `main` only after the Captain has checked them.
+
 ## Sources
 
 - [FastAPI](https://fastapi.tiangolo.com/), [uvicorn](https://www.uvicorn.org/),
@@ -294,4 +335,9 @@ To repeat one row by hand, for example S1-R3:
   (MIT), [NumberFlow](https://number-flow.barvian.me/) (MIT),
   [Inter](https://rsms.me/inter/) via Fontsource (SIL OFL 1.1), clsx, tailwind-merge,
   class-variance-authority, tw-animate-css (MIT).
+- Map tiles for the campus map: [OpenStreetMap](https://www.openstreetmap.org/copyright)
+  (© OpenStreetMap contributors, ODbL), loaded by the browser only when online.
+- Optional assistant: [Google Gemini API](https://ai.google.dev/) (off by default; needs a key
+  on the server).
+- Hosting: [Render](https://render.com/) free web service.
 - Case data: the case guide's site table and control runs (`docs/CASE_GUIDE_EN.md`).

@@ -1,7 +1,7 @@
 # Recycling Collection Planner — Project Brief
 
 <p class="meta"><strong>Team FARAD</strong> · Co-Pilot Hackathon Final, IT FEST Astana 2026 · Student League · Track: GreenTech</p>
-<p class="meta">Repository: https://github.com/FARADTechnologies/ITFEST-Copilot · Final version: git tag <code>final</code></p>
+<p class="meta">Repository: https://github.com/FARADTechnologies/ITFEST-Copilot · Final version: git tag <code>final</code> · Live: https://farad-collection-planner.onrender.com</p>
 <p class="meta">Team: Dadaşzadə Həsən (Captain) · Paşazadə Kənan · Mentor: Gadim Gadimov (ADNSU)</p>
 
 ## 1. Problem and users
@@ -25,8 +25,9 @@ A campus recycling coordinator sends one collection vehicle from the depot per r
 | Compare / Case checks | Baseline (A, B, C, D order) vs planner side by side; a live checklist of every expected result in the case guide. |
 | Operation log | Every input change, collected stop and recalculation with before → after numbers, for tracing a result back to its inputs. |
 | Presenter mode | *Present* (key P) walks through the main scenario for the pitch: each step performs the real action through the dashboard and the API, spotlights the region it is about and captions the live result. |
+| Campus map, assistant | Optional *Campus map* over OpenStreetMap (offline sketch without internet; positions illustrative, lines labelled with round-trip minutes) and *Ask FARAD* (off by default; Gemini answers only from the planner's result). |
 
-![One vehicle, judges' run 1 (50 kg, 35 min), simple view: inputs on the left; the answer, the three numbers, why C and D wait, the depot map and the run progress. Real screenshot of the dashboard.](img/brief-one-vehicle.png "78")
+![One vehicle, judges' run 1 (50 kg, 35 min), simple view: inputs on the left; the answer, the three numbers, why C and D wait, the depot map and the run progress. Real screenshot of the dashboard.](img/brief-one-vehicle.png "70")
 
 ## 3. Architecture and logic
 
@@ -62,7 +63,7 @@ tests/         pytest (113 tests)
 
 **Our own example (sequential planning loses):** V1 40 kg/10 min, V2 50 kg/40 min (`own-urgent`). Joint: V1 E, V2 F+G → 3 urgent, 70 kg. Sequential (V2 first): V2 E+F, V1 H → 2 urgent, 55 kg; urgent site G is never collected.
 
-![Two vehicles, the case's test shift after the breakdown: V1 keeps A in its history, V2 is re-planned to C then D; 2 urgent sites, 65 kg; B is not served and says why.](img/brief-two-vehicles.png "64")
+![Two vehicles, the case's test shift after the breakdown: V1 keeps A in its history, V2 is re-planned to C then D; 2 urgent sites, 65 kg; B is not served and says why.](img/brief-two-vehicles.png "58")
 
 ## 5. Comparative experiment (full report: `experiment/REPORT.md`)
 
@@ -92,7 +93,7 @@ tests/         pytest (113 tests)
 
 ## 7. How we worked with AI
 
-Tools: Claude (claude.ai) for analysis, strategy, design mockups and review; Claude Code for implementation, tests, documentation and checkpoint drafts (allowed by the organizers). The full log is on the dashboard (AI log, 25 entries at the time of writing; local copy in `memory/AI_LOG_LOCAL.md`); highlights:
+Tools: Claude (claude.ai) for analysis, strategy, design mockups and review; Claude Code for implementation, tests, documentation and checkpoint drafts (allowed by the organizers). The full log is on the dashboard (AI log, more than 25 entries; local copy in `memory/AI_LOG_LOCAL.md`); highlights:
 
 | Stage | What AI produced | What we decided / checked |
 |---|---|---|
@@ -114,11 +115,13 @@ Rules we kept: every AI output was checked against the case guide or an independ
 
 ## 9. Limitations
 
-- The model is a star around the depot: no travel between sites, no road network; the depot map is schematic, not geographic.
+- The model is a star around the depot: no travel between sites, no road network; the depot map is schematic, the campus map's positions illustrative.
 - Exact search is exponential: inputs are capped at 16 sites (one vehicle) and 12 sites (two vehicles); larger campuses would need an ILP solver or a heuristic with a bound.
 - Exactly two vehicles in fleet mode; one unload per run; no time windows or material-specific vehicles.
 - State in the browser (localStorage) is per device; there are no user accounts.
 
+**Next steps:** routing once real coordinates exist, a solver for bigger campuses, sensor fill levels.
+
 ## 10. Sources
 
-Case guide and regulation (IT FEST 2026 Co-Pilot, Student League, GreenTech) · Python 3, FastAPI, Uvicorn, pytest, httpx · React, Vite, TypeScript, Tailwind CSS, shadcn/ui, Sonner, NumberFlow · Radix UI primitives, clsx, tailwind-merge, class-variance-authority, tw-animate-css (MIT) · Inter typeface via Fontsource (SIL OFL 1.1) · Lucide icons (ISC; includes Feather icons, MIT) · Documentation only (not needed to run): Playwright, Python-Markdown, pypdf, segno (QR code) for screenshots and PDF export · AI tools: Claude (claude.ai), Claude Code. All data is the case's sample data or synthetic.
+Case guide and regulation (IT FEST 2026 Co-Pilot, Student League, GreenTech) · Python 3, FastAPI, Uvicorn, pytest, httpx · React, Vite, TypeScript, Tailwind CSS, shadcn/ui, Sonner, NumberFlow · Radix UI primitives, clsx, tailwind-merge, class-variance-authority, tw-animate-css (MIT) · Inter typeface via Fontsource (SIL OFL 1.1) · Lucide icons (ISC; includes Feather icons, MIT) · Docs tooling (not needed to run): Playwright, Python-Markdown, pypdf, segno · OpenStreetMap tiles (© OpenStreetMap contributors, ODbL) · Google Gemini API (optional assistant) · Render (hosting) · AI tools: Claude (claude.ai), Claude Code. All data is the case's sample data or synthetic.
