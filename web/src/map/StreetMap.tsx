@@ -24,7 +24,7 @@ import { moveSite, rowsTabOf, useStore } from "@/lib/store";
 import { cn } from "@/lib/utils";
 import { AddContainerForm } from "./AddContainerForm";
 import { AddressSearch } from "./AddressSearch";
-import { truckSprite } from "./EnergyStrip";
+import { truckSprite } from "./truckSprite";
 import { setHoverVehicle, toggleFocusVehicle, useFocusVehicle } from "./focusVehicle";
 import { PlaceCard } from "./PlaceCard";
 import type { LatLng } from "./roads";
